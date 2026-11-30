@@ -65,8 +65,22 @@
     .lb-late-category { display:grid; gap:1px; color:#17233c; font-size:12px; font-weight:700; }
     .lb-late-category small { color:#7a879d; font-size:10px; font-weight:500; }
     .lb-late-count,.lb-late-minutes { color:#17233c; font-size:12px; font-weight:600; white-space:nowrap; }
-    .lb-tardiness-lock { margin:0 0 9px; padding:9px 11px; border:1px solid #fecaca; border-radius:9px; background:#fff1f2; color:#b4232e; font-size:12px; font-weight:650; line-height:1.45; }
-    .lb-tardiness-lock[hidden] { display:none; }
+    .lb-late-backdrop { position:fixed; inset:0; z-index:319; background:rgba(71,85,105,.58); backdrop-filter:blur(2px); }
+    .lb-late-backdrop[hidden],.lb-late-banner[hidden] { display:none; }
+    .lb-late-banner { position:fixed; top:50%; left:50%; z-index:320; display:flex; flex-direction:column; align-items:center; width:min(540px,calc(100vw - 28px)); box-sizing:border-box; padding:28px 32px 24px; overflow:hidden; border:1px solid #f6dada; border-radius:20px; background:#fff; color:#17233c; text-align:center; box-shadow:0 20px 56px rgba(15,23,42,.25); transform:translate(-50%,-50%); animation:lb-late-banner-in .2s ease-out; }
+    .lb-late-banner > * { position:relative; }
+    .lb-late-banner-close { position:absolute !important; top:16px; right:16px; display:flex; align-items:center; justify-content:center; width:38px; height:38px; padding:0; border:0; border-radius:50%; background:#fff; color:#17233c; font-family:Arial,sans-serif; font-size:23px; font-weight:400; line-height:1; box-shadow:0 3px 10px rgba(15,23,42,.12); cursor:pointer; }
+    .lb-late-banner-close:hover { background:#fee2e2; color:#b4232e; }
+    .lb-late-banner-icon { display:grid; width:64px; height:64px; margin:0 0 8px; place-items:center; color:#dc2626; font-size:52px; }
+    .lb-late-banner-title { margin:0 0 7px; color:#b91c1c; font-size:clamp(17px,2.4vw,22px); font-weight:800; line-height:1.25; }
+    .lb-late-banner-message { max-width:420px; margin:0; color:#17233c; font-size:clamp(13px,1.8vw,16px); font-weight:600; line-height:1.5; }
+    .lb-late-banner-confirm { min-width:180px; min-height:40px; margin-top:18px; padding:8px 20px; border:0; border-radius:10px; background:#dc2626; color:#fff; font-size:13px; font-weight:800; cursor:pointer; }
+    .lb-late-banner-confirm:hover { background:#b91c1c; }
+    .lb-lock-status { display:flex; align-items:flex-start; gap:8px; margin-top:11px; padding:9px 11px; border:1px solid #e2e8f0; border-radius:9px; background:#f8fafc; color:#475569; font-size:11px; font-weight:600; line-height:1.45; }
+    .lb-lock-status[hidden] { display:none; }
+    .lb-lock-status i { margin-top:1px; color:#b91c1c; }
+    @keyframes lb-late-banner-in { from { opacity:0; transform:translate(-50%,calc(-50% - 8px)); } to { opacity:1; transform:translate(-50%,-50%); } }
+    @media(max-width:600px) { .lb-late-banner { padding:24px 20px 20px; border-radius:18px; } .lb-late-banner-confirm { width:100%; } }
     .lb-monitor-input-data { display:none; }
     @media(max-width:700px) { .lb-monitor-kpis { grid-template-columns:1fr; gap:9px; } .lb-late-breakdown-head,.lb-late-breakdown-row { grid-template-columns:minmax(0,1.2fr) minmax(52px,.7fr) minmax(52px,.7fr); gap:5px; } }
     .lb-monitor-pagination { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; }
@@ -552,6 +566,15 @@
 
 <div class="lb-page">
 
+    <div class="lb-late-backdrop" id="harian-late-backdrop" hidden></div>
+    <section class="lb-late-banner" id="harian-late-banner" role="alertdialog" aria-modal="true" aria-labelledby="harian-late-banner-title" aria-describedby="harian-late-banner-message" hidden>
+        <button type="button" class="lb-late-banner-close" id="harian-late-banner-close" aria-label="Tutup peringatan">&times;</button>
+        <span class="lb-late-banner-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+        <h2 class="lb-late-banner-title" id="harian-late-banner-title"></h2>
+        <p class="lb-late-banner-message" id="harian-late-banner-message">Logbook harian tidak dapat diisi. Silakan hubungi HC.</p>
+        <button type="button" class="lb-late-banner-confirm" id="harian-late-banner-confirm">Mengerti</button>
+    </section>
+
     {{-- Error pengajuan banding (error logbook tampil di bawah checkbox pernyataan) --}}
     @if ($errors->has('keterangan_pegawai'))
         <div class="lb-alert lb-alert--error" role="alert">
@@ -705,6 +728,10 @@
                     <span>Cuti</span>
                 </label>
                 </div>
+                <div class="lb-lock-status" id="harian-lock-status" role="status" hidden>
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                    <span id="harian-lock-status-text"></span>
+                </div>
                 @error('is_dinas_luar')
                     <div class="lb-alert lb-alert--error" role="alert">{{ $message }}</div>
                 @enderror
@@ -739,7 +766,6 @@
 
             <div class="lb-field" id="harian-ringkasan-box">
                 <label class="lb-label" id="harian-ringkasan-label">Ringkasan Kegiatan <span class="lb-required">*</span></label>
-                <div id="harian-late-lock" class="lb-tardiness-lock" role="alert" aria-live="assertive" hidden></div>
                 <textarea
                     id="harian-ringkasan-input"
                     name="ringkasan"
@@ -1731,6 +1757,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const dinasBuktiInput = qs('#harian-dinas-bukti');
     const specialDescriptionLabel = qs('#harian-special-description-label');
     const specialProofLabel = qs('#harian-special-proof-label');
+    const lateWarningBanner = qs('#harian-late-banner');
+    const lateWarningBackdrop = qs('#harian-late-backdrop');
+    const lateWarningTitle = qs('#harian-late-banner-title');
+    const dailyLockStatus = qs('#harian-lock-status');
+    const dailyLockStatusText = qs('#harian-lock-status-text');
+    const lateWarningsDismissed = new Set();
+    const syncLateWarningBanner = (show, tingkat, menit) => {
+        if (!lateWarningBanner || !lateWarningBackdrop || !lateWarningTitle) return;
+        const tanggal = dateInput?.value || HARI_INI;
+        const formAktif = qs('#harian-form')?.classList.contains('is-active')
+            && !qs('#logbook-input-view')?.hidden;
+        lateWarningTitle.textContent = `Terlambat ${menit} menit (Tingkat ${tingkat})`;
+        const tampil = show && formAktif && !lateWarningsDismissed.has(tanggal);
+        lateWarningBanner.hidden = !tampil;
+        lateWarningBackdrop.hidden = !tampil;
+    };
+    const syncDailyLockStatus = (show, tingkat, menit) => {
+        if (!dailyLockStatus || !dailyLockStatusText) return;
+        dailyLockStatus.hidden = !show;
+        dailyLockStatusText.textContent = `Pengisian logbook harian terkunci karena terlambat ${menit} menit (Tingkat ${tingkat}). Silakan hubungi HC.`;
+    };
+    const closeLateWarning = () => {
+        lateWarningsDismissed.add(dateInput?.value || HARI_INI);
+        if (lateWarningBanner) lateWarningBanner.hidden = true;
+        if (lateWarningBackdrop) lateWarningBackdrop.hidden = true;
+    };
+    qs('#harian-late-banner-close')?.addEventListener('click', closeLateWarning);
+    qs('#harian-late-banner-confirm')?.addEventListener('click', closeLateWarning);
     const tardinessByDate = new Map([...qsa('[data-absensi-row]')].map((row) => [row.dataset.tanggal, {
         tingkat: Number(row.dataset.tingkat || 0),
         menit: Number(row.dataset.menitTerlambat || 0),
@@ -1746,11 +1800,6 @@ document.addEventListener('DOMContentLoaded', () => {
             menit: Number(data?.menit ?? row?.dataset.menitTerlambat ?? 0),
             aksesDibuka: aksesLogbookDibuka.has(tanggal),
         };
-    };
-    const teksPeringatanTerlambat = (tingkat, menit) => {
-        if (tingkat < 2) return '';
-
-        return `Terlambat ${menit} menit (Tingkat ${tingkat}) Logbook harian tidak dapat diisi. Silakan hubungi HC.`;
     };
 
     const syncFileName = (input) => {
@@ -2089,11 +2138,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const keterlambatan = keterlambatanTanggalDipilih();
         const adaPeringatanTerlambat = keterlambatan.tingkat >= 2 && !keterlambatan.aksesDibuka;
         const terkunciTerlambat = adaPeringatanTerlambat && !modeKhusus;
-        const lateLockMessage = qs('#harian-late-lock');
-        if (lateLockMessage) {
-            lateLockMessage.hidden = !adaPeringatanTerlambat || modeKhusus;
-            lateLockMessage.textContent = teksPeringatanTerlambat(keterlambatan.tingkat, keterlambatan.menit);
-        }
+        syncLateWarningBanner(adaPeringatanTerlambat && !modeKhusus, keterlambatan.tingkat, keterlambatan.menit);
+        syncDailyLockStatus(terkunciTerlambat, keterlambatan.tingkat, keterlambatan.menit);
 
         dinasBox.style.display = '';
         dinasCheckbox.disabled = !isKerja && !bolehDinasLuarTanpaShift && !dinasLuar;
@@ -2123,7 +2169,7 @@ document.addEventListener('DOMContentLoaded', () => {
         cutiStartInput.required = isCuti;
         cutiEndInput.required = isCuti;
 
-        ringkasanBox.style.display = ringkasanTampil || (adaPeringatanTerlambat && !modeKhusus) ? '' : 'none';
+        ringkasanBox.style.display = ringkasanTampil && !terkunciTerlambat ? '' : 'none';
         ringkasanLabel.style.display = ringkasanTampil && !adaPeringatanTerlambat ? '' : 'none';
         ringkasanInput.style.display = ringkasanTampil && !adaPeringatanTerlambat ? '' : 'none';
         ringkasanInput.disabled = !ringkasanTampil || terkunciTerlambat;
@@ -2212,6 +2258,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         forms.forEach((form) => form.classList.toggle('is-active', form.dataset.jenisPanel === jenis));
         typeButtons.forEach((button) => button.classList.toggle('is-active', button.dataset.jenis === jenis));
+        applyShiftFields();
 
         qs(`[data-jenis-panel="${jenis}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -2228,6 +2275,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (calendarView) calendarView.hidden = view === 'monitoring';
         const hint = qs('#logbook-main-hint');
         if (hint) hint.hidden = Boolean(view);
+        if (view === 'input') applyShiftFields();
     };
     qsa('[data-main-tab]').forEach((tab) => tab.addEventListener('click', () => setMainView(tab.dataset.mainTab)));
     const filterMonitoring = () => {
@@ -2328,7 +2376,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const needsAutoSchedule = form.id === 'harian-form' && autoFingerprintSchedule;
         const formDate = qs('input[name="tanggal"]', form);
-        const lateLockMessage = form.id === 'harian-form' ? qs('#harian-late-lock') : null;
         const declarationCheck = qs('.lb-declaration-check', form);
         const submitWrap = qs('.lb-submit-wrap', form);
         const sync = () => {
@@ -2342,10 +2389,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const aksesDibuka = form.id === 'harian-form' && aksesLogbookDibuka.has(formDate?.value || '');
             const adaPeringatanTerlambat = form.id === 'harian-form' && tingkatTerlambat >= 2 && !aksesDibuka;
             const terkunciTerlambat = adaPeringatanTerlambat && !modeKhusus;
-            if (lateLockMessage) {
-                lateLockMessage.hidden = !adaPeringatanTerlambat || modeKhusus;
-                lateLockMessage.textContent = teksPeringatanTerlambat(tingkatTerlambat, menitTerlambat);
-            }
+            if (form.id === 'harian-form') syncLateWarningBanner(adaPeringatanTerlambat && !modeKhusus, tingkatTerlambat, menitTerlambat);
+            if (form.id === 'harian-form') syncDailyLockStatus(terkunciTerlambat, tingkatTerlambat, menitTerlambat);
             if (declarationCheck) declarationCheck.style.display = terkunciTerlambat ? 'none' : '';
             if (submitWrap) submitWrap.style.display = terkunciTerlambat ? 'none' : '';
             submit.disabled = !checkbox.checked || tanggalTerkunciCuti || terkunciTerlambat || (needsAutoSchedule && !shiftSelect?.value && !tanpaFingerprint);
