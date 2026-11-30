@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\FingerprintLog;
-use App\Models\FingerprintAttendanceOverride;
 use App\Models\Logbook;
 use App\Models\User;
 use App\Support\WorkSchedule;
@@ -22,7 +21,6 @@ class RekapLogbookController extends Controller
         $kata = trim($filter['q'] ?? '');
         $instalasi = $request->query('instalasi');
         $instalasiValid = $instalasi !== null && User::query()
-            ->where('role', User::ROLE_PEGAWAI)
             ->where('employee_instalasi', $instalasi)
             ->exists();
         if (! $instalasiValid) {
@@ -30,7 +28,6 @@ class RekapLogbookController extends Controller
         }
 
         $queryInstalasi = User::query()
-            ->where('role', User::ROLE_PEGAWAI)
             ->whereNotNull('employee_instalasi')
             ->where('employee_instalasi', '!=', '')
             ->when(!$instalasi && $kata !== '', fn ($query) => $query->where('employee_instalasi', 'like', "%{$kata}%"))
@@ -41,7 +38,6 @@ class RekapLogbookController extends Controller
         $pegawai = null;
         if ($instalasiValid) {
             $pegawai = User::query()
-                ->where('role', User::ROLE_PEGAWAI)
                 ->where('employee_instalasi', $instalasi)
                 ->when($kata !== '', fn ($query) => $query->where(function ($search) use ($kata) {
                     $search->where('name', 'like', "%{$kata}%")
@@ -60,7 +56,7 @@ class RekapLogbookController extends Controller
 
     public function pegawai(User $user): View
     {
-        abort_unless($user->role === User::ROLE_PEGAWAI, 404);
+        abort_unless(filled($user->employee_instalasi), 404);
 
         $data = $this->dataRekap($user);
 
@@ -69,7 +65,7 @@ class RekapLogbookController extends Controller
 
     public function excel(User $user): Response
     {
-        abort_unless($user->role === User::ROLE_PEGAWAI, 404);
+        abort_unless(filled($user->employee_instalasi), 404);
 
         $data = $this->dataRekap($user);
         $namaFile = 'rekap-logbook-' . Str::slug($user->name) . '.xlsx';
@@ -201,10 +197,6 @@ class RekapLogbookController extends Controller
         $jadwalKerjaPegawai = WorkSchedule::jadwalKerja($user);
 
         $absensiPerHari = collect();
-        $koreksiAbsensiPerTanggal = FingerprintAttendanceOverride::query()
-            ->where('user_id', $user->id)
-            ->get()
-            ->keyBy(fn (FingerprintAttendanceOverride $koreksi) => $koreksi->tanggal->toDateString());
         if ($user->fingerprint_id) {
             $absensiPerHari = FingerprintLog::query()
                 ->where('fingerprint_id', $user->fingerprint_id)
@@ -212,7 +204,7 @@ class RekapLogbookController extends Controller
                 ->orderBy('punched_at')
                 ->get();
             $absensiPerHari = WorkSchedule::kelompokkanTapPerHari($absensiPerHari)
-                ->map(function ($logs, $tanggal) use ($user, $shiftHarianPerTanggal, $jadwalKerjaPegawai, $koreksiAbsensiPerTanggal) {
+                ->map(function ($logs, $tanggal) use ($user, $shiftHarianPerTanggal, $jadwalKerjaPegawai) {
                     $pemetaanTap = WorkSchedule::petakanCheckInCheckOut(
                         $user,
                         $logs,
@@ -220,8 +212,7 @@ class RekapLogbookController extends Controller
                         $jadwalKerjaPegawai
                     );
                     $masuk = $pemetaanTap['masuk'];
-                    $koreksi = $koreksiAbsensiPerTanggal->get($tanggal);
-                    $waktuMasuk = $koreksi ? $koreksi->check_in_at : $masuk?->punched_at;
+                    $waktuMasuk = $masuk?->punched_at;
                     $shiftTap = $pemetaanTap['shift'];
                     $menitTerlambat = WorkSchedule::menitTerlambat($waktuMasuk, $shiftTap);
                     $durasi = WorkSchedule::durasiDariTap(

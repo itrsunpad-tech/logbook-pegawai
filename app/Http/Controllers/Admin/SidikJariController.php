@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\FingerprintLog;
-use App\Models\FingerprintAttendanceOverride;
 use App\Models\Logbook;
 use App\Models\LogbookAccessOverride;
 use App\Models\User;
@@ -15,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class SidikJariController extends Controller
@@ -120,7 +120,7 @@ class SidikJariController extends Controller
         return back()->with('success', "Akses logbook {$user->name} untuk {$tanggal->format('d/m/Y')} berhasil dibuka.");
     }
 
-    /** Simpan koreksi HC untuk waktu check-in/check-out tanpa mengubah tap asli mesin. */
+    /** Perbarui waktu pada tap fingerprint asli yang dipetakan sebagai masuk/pulang. */
     public function resetWaktu(Request $request)
     {
         $data = $request->validate([
@@ -136,29 +136,53 @@ class SidikJariController extends Controller
         }
 
         $tanggal = Carbon::parse($data['tanggal'], FingerprintLog::TZ_TAMPIL);
-        $checkInAt = filled($data['check_in'] ?? null)
-            ? Carbon::createFromFormat('Y-m-d H:i', $tanggal->format('Y-m-d').' '.$data['check_in'], FingerprintLog::TZ_TAMPIL)->utc()
-            : null;
-        $checkOutAt = null;
-        if (filled($data['check_out'] ?? null)) {
-            $tanggalCheckout = $tanggal->copy();
-            if ($checkInAt && $data['check_out'] < $data['check_in']) {
-                $tanggalCheckout->addDay();
-            }
-            $checkOutAt = Carbon::createFromFormat('Y-m-d H:i', $tanggalCheckout->format('Y-m-d').' '.$data['check_out'], FingerprintLog::TZ_TAMPIL)->utc();
+        $mulaiTap = $tanggal->copy()->subDay()->startOfDay()->utc();
+        // Sertakan tap dini hari berikutnya yang dipasangkan sebagai checkout tanggal kerja ini.
+        $akhirTap = $tanggal->copy()->addDay()->endOfDay()->utc();
+        $tapHarian = WorkSchedule::kelompokkanTapPerHari(
+            FingerprintLog::query()
+                ->where('fingerprint_id', $user->fingerprint_id)
+                ->whereIn('punch_state', [0, 1])
+                ->whereBetween('punched_at', [$mulaiTap, $akhirTap])
+                ->orderBy('punched_at')
+                ->get()
+        )->get($tanggal->toDateString(), collect());
+
+        $pemetaan = WorkSchedule::petakanCheckInCheckOut($user, $tapHarian);
+        $checkInLog = $pemetaan['masuk'];
+        $checkOutLog = $pemetaan['pulang'];
+        if (! $checkInLog && ! $checkOutLog) {
+            return back()->with('error', 'Tap masuk atau pulang untuk tanggal tersebut tidak ditemukan.');
         }
 
-        FingerprintAttendanceOverride::query()->updateOrCreate(
-            ['user_id' => $user->id, 'tanggal' => $tanggal->toDateString()],
-            [
-                'check_in_at' => $checkInAt,
-                'check_out_at' => $checkOutAt,
-                'reason' => 'Koreksi waktu absensi oleh HC.',
-                'updated_by' => $request->user()->id,
-            ],
-        );
+        if (filled($data['check_in'] ?? null) && ! $checkInLog) {
+            return back()->with('error', 'Tap check-in tidak ditemukan untuk diperbarui.');
+        }
+        if (filled($data['check_out'] ?? null) && ! $checkOutLog) {
+            return back()->with('error', 'Tap check-out tidak ditemukan untuk diperbarui.');
+        }
 
-        return back()->with('success', "Koreksi waktu absensi {$user->name} untuk {$tanggal->format('d/m/Y')} berhasil disimpan.");
+        DB::transaction(function () use ($data, $tanggal, $checkInLog, $checkOutLog, $user) {
+            if (filled($data['check_in'] ?? null)) {
+                $waktuMasuk = Carbon::createFromFormat('Y-m-d H:i', $tanggal->format('Y-m-d').' '.$data['check_in'], FingerprintLog::TZ_TAMPIL);
+                $checkInLog->forceFill(['punched_at' => $waktuMasuk->copy()->utc()])->save();
+            }
+
+            if (filled($data['check_out'] ?? null)) {
+                $tanggalCheckout = $tanggal->copy();
+                $waktuMasukForm = $data['check_in'] ?? ($checkInLog?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'));
+                $waktuCheckoutForm = $data['check_out'];
+                $checkoutAsliBesok = $checkOutLog->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->toDateString() !== $tanggal->toDateString();
+                if ($checkoutAsliBesok || (filled($waktuMasukForm) && $waktuCheckoutForm < $waktuMasukForm)) {
+                    $tanggalCheckout->addDay();
+                }
+                $waktuPulang = Carbon::createFromFormat('Y-m-d H:i', $tanggalCheckout->format('Y-m-d').' '.$waktuCheckoutForm, FingerprintLog::TZ_TAMPIL);
+                $checkOutLog->forceFill(['punched_at' => $waktuPulang->copy()->utc()])->save();
+            }
+
+        });
+
+        return back()->with('success', "Waktu check-in/check-out {$user->name} untuk {$tanggal->format('d/m/Y')} berhasil diperbarui pada data fingerprint.");
     }
 
     /**
@@ -179,12 +203,6 @@ class SidikJariController extends Controller
             ->get(['user_id', 'tanggal'])
             ->mapWithKeys(fn (LogbookAccessOverride $akses) => [$akses->user_id.'|'.$akses->tanggal->toDateString() => true])
             ->all();
-        $koreksiAbsensi = FingerprintAttendanceOverride::query()
-            ->whereIn('user_id', $userIds)
-            ->whereIn('tanggal', $tanggal)
-            ->get()
-            ->mapWithKeys(fn (FingerprintAttendanceOverride $koreksi) => [$koreksi->user_id.'|'.$koreksi->tanggal->toDateString() => $koreksi])
-            ->all();
         $logbookTerkirim = Logbook::query()
             ->whereIn('user_id', $userIds)
             ->whereIn('tanggal', $tanggal)
@@ -204,19 +222,14 @@ class SidikJariController extends Controller
                 if ($pemetaan['masuk']) $absensiTerkoreksi[$pemetaan['masuk']->id] = 'Masuk';
                 if ($pemetaan['pulang']) $absensiTerkoreksi[$pemetaan['pulang']->id] = 'Pulang';
 
-                $tanggalKey = $userId.'|'.$tanggalHarian;
-                $koreksi = $koreksiAbsensi[$tanggalKey] ?? null;
                 $resetLog = $pemetaan['masuk'] ?? $tapHarian->first();
                 if ($resetLog) {
                     $aksiReset[$resetLog->id] = [
                         'user_id' => $userId,
                         'tanggal' => $tanggalHarian,
                         'nama' => $user->name,
-                        'check_in' => $koreksi?->check_in_at?->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i')
-                            ?? ($koreksi ? '' : $pemetaan['masuk']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i')),
-                        'check_out' => $koreksi?->check_out_at?->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i')
-                            ?? ($koreksi ? '' : $pemetaan['pulang']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i')),
-                        'sudah_dikoreksi' => (bool) $koreksi,
+                        'check_in' => $pemetaan['masuk']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
+                        'check_out' => $pemetaan['pulang']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
                     ];
                 }
             }
@@ -250,13 +263,7 @@ class SidikJariController extends Controller
         $menitTerlambat = $isCheckIn ? WorkSchedule::menitTerlambat($waktu, $shift) : 0;
         $tingkatTerlambat = WorkSchedule::tingkatTerlambat($menitTerlambat);
         $tanggal = $waktu->toDateString();
-        if ($isCheckIn && ($aksiReset['sudah_dikoreksi'] ?? false)) {
-            $waktuKoreksi = filled($aksiReset['check_in'] ?? null)
-                ? Carbon::createFromFormat('Y-m-d H:i', $tanggal.' '.$aksiReset['check_in'], FingerprintLog::TZ_TAMPIL)
-                : null;
-            $menitTerlambat = WorkSchedule::menitTerlambat($waktuKoreksi, $shift);
-            $tingkatTerlambat = WorkSchedule::tingkatTerlambat($menitTerlambat);
-        }
+        $waktuDiubahHC = $log->created_at && $log->updated_at && $log->updated_at->gt($log->created_at);
         $keyPegawaiTanggal = $user?->id.'|'.$tanggal;
         $logbookSudahDikirim = isset($logbookTerkirim[$keyPegawaiTanggal]);
         $aksesDibuka = $user && isset($aksesTerbuka[$keyPegawaiTanggal]) && ! $logbookSudahDikirim;
@@ -265,6 +272,7 @@ class SidikJariController extends Controller
         return [
             'id'             => $log->id,
             'waktu'          => $waktu->format('H:i:s'),
+            'waktu_dikoreksi' => (bool) $waktuDiubahHC,
             'tanggal'        => $waktu->format('d/m/Y'),
             'baru_sampai'    => $disimpanPada->copy()->addSeconds(30)->timestamp,
             'fingerprint_id' => $log->fingerprint_id,

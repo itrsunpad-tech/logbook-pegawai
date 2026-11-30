@@ -200,6 +200,7 @@
         .sj-table th:nth-child(8),.sj-table td:nth-child(8) { width:145px; }
         .sj-table td:nth-child(3),.sj-table td:nth-child(4) { overflow-wrap:anywhere; }
         .sj-table-time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .sj-correction-note { display:table; margin:3px auto 0; padding:2px 6px; border-radius:999px; background:#fef3c7; color:#92400e; font-size:9px; font-weight:700; }
         .sj-table-name { font-weight:700; }
         .sj-table-meta { display:block; margin-top:2px; color:var(--muted); font-size:10px; }
         .sj-status-pill { display:inline-flex; align-items:center; min-height:23px; padding:3px 9px; border-radius:999px; background:#f1f5f9; color:#52647e; font-size:10px; font-weight:700; white-space:nowrap; }
@@ -221,6 +222,7 @@
         .sj-search { box-sizing:border-box; display:flex; align-items:center; gap:8px; width:100%; min-width:0; height:38px; padding:0 11px; border:1px solid #d3deee; border-radius:8px; background:#fff; color:var(--muted); }
         .sj-search:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
         .sj-search input { width:100%; border:0; outline:0; background:transparent; color:var(--text-dark); font:inherit; font-size:12px; }
+        .sj-search input:focus { border:0; outline:0; box-shadow:none; }
         .sj-chip--locked { border-color:#fecaca; background:#fff1f2; color:#b4232e; }
         .sj-chip--unlocked { border-color:#bbf7d0; background:#f0fdf4; color:#15803d; }
         .sj-action-button { display:inline-flex; align-items:center; justify-content:center; min-height:26px; padding:4px 9px; border:1px solid var(--accent-border); border-radius:7px; background:#fff; color:var(--accent); font-size:10px; font-weight:700; white-space:nowrap; cursor:pointer; }
@@ -349,7 +351,7 @@
             <input type="hidden" name="user_id" id="sj-reset-user-id">
             <input type="hidden" name="tanggal" id="sj-reset-date">
             <h2 id="sj-reset-title">Reset waktu absensi</h2>
-            <p>Atur waktu check-in dan check-out untuk tanggal ini. Tap asli dari mesin tetap tersimpan sebagai riwayat.</p>
+            <p>Atur waktu check-in dan check-out. Waktu pada data fingerprint akan diperbarui langsung.</p>
             <div class="sj-dialog-detail"><strong id="sj-reset-name"></strong><span id="sj-reset-date-label"></span></div>
             <div class="sj-dialog-grid">
                 <label class="sj-dialog-field">Waktu check-in<input type="time" name="check_in" id="sj-reset-check-in"></label>
@@ -403,6 +405,8 @@
  function makeRow(r){
   const tr=document.createElement('tr');tr.dataset.newUntil=String(r.baru_sampai||0);
   tr.append(el('td','',r.tanggal||'—'),el('td','sj-table-time',r.waktu||'—'));
+  const waktuCell=tr.children[1];
+  if(r.waktu_dikoreksi)waktuCell.append(el('small','sj-correction-note','Diubah HC'));
   const nameCell=el('td','sj-table-name');nameCell.append(document.createTextNode(r.nama||'Pegawai belum terdaftar'));
   if(Number(r.baru_sampai||0)>Math.floor(Date.now()/1000))nameCell.append(el('span','sj-new-badge','Baru'));
   tr.append(nameCell,el('td','',r.unit||'—'),el('td','',r.fingerprint_id||'—'),el('td','',r.verifikasi||'—'));

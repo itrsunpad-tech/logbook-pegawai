@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreLogbookRequest;
 use App\Models\Holiday;
 use App\Models\FingerprintLog;
-use App\Models\FingerprintAttendanceOverride;
 use App\Models\Logbook;
 use App\Models\LogbookAccessOverride;
 use App\Models\Shift;
@@ -81,11 +80,6 @@ class LogbookController extends Controller
             ->filter(fn (Logbook $item) => $item->jenis === Logbook::HARIAN && ! $item->is_cuti && ! $item->is_izin_sakit)
             ->keyBy(fn (Logbook $item) => $item->tanggal->toDateString());
         $jadwalKerjaPegawai = WorkSchedule::jadwalKerja($pegawai);
-        $koreksiAbsensiPerTanggal = FingerprintAttendanceOverride::query()
-            ->where('user_id', $pegawai->id)
-            ->whereBetween('tanggal', [$mulaiMonitoring->toDateString(), $akhirKalender->toDateString()])
-            ->get()
-            ->keyBy(fn (FingerprintAttendanceOverride $koreksi) => $koreksi->tanggal->toDateString());
         $monitoringAbsensi = collect();
         if (Auth::user()->fingerprint_id) {
             $awalUtc = $mulaiMonitoring->copy()->startOfDay()->utc();
@@ -98,7 +92,7 @@ class LogbookController extends Controller
                 ->orderBy('punched_at')
                 ->get();
             $monitoringAbsensi = WorkSchedule::kelompokkanTapPerHari($logs)
-                ->map(function ($dailyLogs, $tanggal) use ($pegawai, $shiftHarianPerTanggal, $jadwalKerjaPegawai, $koreksiAbsensiPerTanggal) {
+                ->map(function ($dailyLogs, $tanggal) use ($pegawai, $shiftHarianPerTanggal, $jadwalKerjaPegawai) {
                     $pemetaanTap = WorkSchedule::petakanCheckInCheckOut(
                         $pegawai,
                         $dailyLogs,
@@ -107,9 +101,8 @@ class LogbookController extends Controller
                     );
                     $checkIn = $pemetaanTap['masuk'];
                     $checkOut = $pemetaanTap['pulang'];
-                    $koreksi = $koreksiAbsensiPerTanggal->get($tanggal);
-                    $waktuCheckIn = $koreksi ? $koreksi->check_in_at : $checkIn?->punched_at;
-                    $waktuCheckOut = $koreksi ? $koreksi->check_out_at : $checkOut?->punched_at;
+                    $waktuCheckIn = $checkIn?->punched_at;
+                    $waktuCheckOut = $checkOut?->punched_at;
                     $overtimeIn = $dailyLogs->first(fn (FingerprintLog $log) => (int) $log->punch_state === 4);
                     $overtimeOut = $dailyLogs->filter(fn (FingerprintLog $log) => (int) $log->punch_state === 5)->last();
                     $toJakarta = fn (?FingerprintLog $log) => $log?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL);
