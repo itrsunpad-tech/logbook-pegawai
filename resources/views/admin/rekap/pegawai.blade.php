@@ -10,15 +10,34 @@
     .rk-report-sub { margin-top:5px; color:#60728b; font-size:13px; }
     .rk-report-tools { display:flex; align-items:center; gap:8px; }
     .rk-report-btn { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:28px; padding:4px 8px; border:1px solid #cbd8eb; border-radius:7px; background:#fff; color:#145bd7; font-size:10px; font-weight:700; text-decoration:none; cursor:pointer; }
-    .rk-report-btn--primary { border-color:#fecaca; background:#fff1f2; color:#c62828; }
-    .rk-report-btn--primary:hover { border-color:#fca5a5; background:#ffe4e6; }
-    .rk-report-btn--excel { border-color:#bbdfc8; background:#effaf2; color:#167444; }
-    .rk-report-btn--excel:hover { border-color:#86c79d; background:#e3f5e8; }
-    .rk-late-card { min-height:84px; padding:16px 18px; display:flex; align-items:center; justify-content:space-between; gap:16px; border:1px solid #d8e3f1; border-radius:15px; background:#fff; box-shadow:0 5px 16px rgba(29,55,90,.06); }
-    .rk-late-title { color:#1d2b40; font-size:14px; font-weight:800; }
-    .rk-late-sub { margin-top:4px; color:#718198; font-size:12px; }
-    .rk-late-value { color:#1d2b40; font-size:28px; font-weight:800; white-space:nowrap; }
+    .rk-report-btn--primary { border-color:#dc2626; background:#dc2626; color:#fff; }
+    .rk-report-btn--primary:hover { border-color:#b91c1c; background:#b91c1c; }
+    .rk-report-btn--excel { border-color:#16834d; background:#16834d; color:#fff; }
+    .rk-report-btn--excel:hover { border-color:#11683d; background:#11683d; }
+    .rk-late-card { padding:18px; border:1px solid #d8e3f1; border-radius:15px; background:#fff; box-shadow:0 5px 16px rgba(29,55,90,.06); }
+    .rk-late-top { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:0 0 14px; }
+    .rk-late-title { color:#1d2b40; font-size:18px; font-weight:800; }
+    .rk-late-sub { margin-top:4px; color:#718198; font-size:13px; }
+    .rk-late-value { color:#1d2b40; font-size:30px; font-weight:800; white-space:nowrap; }
     .rk-late-value small { margin-left:4px; color:#718198; font-size:13px; font-weight:700; }
+    .rk-late-table-wrap { overflow-x:auto; border:1px solid #dce5f0; border-radius:11px; }
+    .rk-late-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .rk-late-table th,.rk-late-table td { padding:10px 12px; border-bottom:1px solid #e2e9f2; text-align:left; }
+    .rk-late-table th { background:#f3f7fc; color:#64748b; font-size:11px; font-weight:750; }
+    .rk-late-table tr:last-child td { border-bottom:0; }
+    .rk-late-table td:not(:first-child),.rk-late-table th:not(:first-child) { white-space:nowrap; }
+    .rk-late-table td:last-child { min-width:280px; white-space:normal; line-height:1.45; }
+    .rk-late-category { display:grid; gap:2px; color:#24344d; font-weight:750; }
+    .rk-late-category small { color:#8492a6; font-size:11px; font-weight:500; }
+    .rk-late-incentive { margin:12px 0 0; padding-top:11px; border-top:1px solid #e2e9f2; color:#52647e; font-size:13px; }
+    .rk-late-incentive strong { color:#34445c; }
+    .rk-late-summary { margin-top:12px; padding:12px; border:1px solid #dce5f0; border-radius:11px; background:#f8fafd; }
+    .rk-late-summary-title { margin-bottom:9px; color:#52647e; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.035em; }
+    .rk-late-summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; }
+    .rk-late-summary-item { min-width:0; padding:9px 10px; border:1px solid #e2e9f2; border-radius:9px; background:#fff; }
+    .rk-late-summary-label { color:#718198; font-size:11px; font-weight:650; }
+    .rk-late-summary-value { margin-top:3px; color:#24344d; font-size:16px; font-weight:800; }
+    .rk-late-summary-note { margin-top:2px; color:#718198; font-size:11px; line-height:1.4; }
     .rk-export-tools { display:flex; align-items:center; justify-content:flex-end; gap:7px; margin-top:-8px; margin-bottom:-8px; }
     .rk-report-table-wrap { overflow-x:auto; border:1px solid #d8e3f1; border-radius:14px; background:#fff; box-shadow:0 5px 18px rgba(29,55,90,.06); }
     .rk-report-table { width:100%; border-collapse:collapse; font-size:13px; }
@@ -31,16 +50,25 @@
     .rk-report-foot { color:#75869d; font-size:11px; }
     @media(max-width:520px) { .rk-export-tools { margin:0; } }
     @media print {
-        @page { size:A4 portrait; margin:16mm; }
+        @page { size:A4 landscape; margin:12mm; }
         body { background:#fff !important; }
         body * { visibility:hidden !important; }
         .rk-report,.rk-report * { visibility:visible !important; }
-        .rk-report { position:absolute; inset:0; max-width:none; gap:12px; }
+        .app-header,.deadline-float { display:none !important; }
+        .app-content { width:100% !important; padding:0 !important; }
+        .rk-report { position:static; width:100%; max-width:none; margin:0; gap:12px; }
         .rk-report-tools,.rk-back { display:none !important; }
-        .rk-late-card { box-shadow:none; }
-        .rk-report-table-wrap { overflow:visible; border-color:#9aa9bb; }
-        .rk-report-table th,.rk-report-table td { padding:9px; border-color:#cbd5e1; }
+        .rk-late-card,.rk-report-table-wrap { box-shadow:none; }
+        .rk-late-table-wrap,.rk-report-table-wrap { overflow:visible; border-color:#9aa9bb; }
+        .rk-report-table,.rk-late-table { width:100%; table-layout:fixed; }
+        .rk-report-table th,.rk-report-table td,.rk-late-table th,.rk-late-table td { padding:8px 10px; border-color:#cbd5e1; font-size:10px; white-space:normal; overflow-wrap:anywhere; }
         .rk-report-table th { background:#edf2f7 !important; print-color-adjust:exact; }
+        .rk-late-table th { background:#edf2f7 !important; print-color-adjust:exact; }
+        .rk-report-table th:nth-child(1),.rk-report-table td:nth-child(1) { width:21%; }
+        .rk-report-table th:nth-child(2),.rk-report-table td:nth-child(2),.rk-report-table th:nth-child(3),.rk-report-table td:nth-child(3) { width:13%; }
+        .rk-report-table th:nth-child(4),.rk-report-table td:nth-child(4),.rk-report-table th:nth-child(5),.rk-report-table td:nth-child(5) { width:26.5%; }
+        .rk-late-table td:last-child { min-width:0; }
+        .rk-report-table tr,.rk-late-table tr { break-inside:avoid; }
     }
 </style>
 <main class="rk-report">
@@ -56,11 +84,6 @@
         <a class="rk-report-btn rk-report-btn--excel" href="{{ route('admin.rekap.pegawai.excel', $user) }}"><i class="fa-solid fa-file-excel"></i> Unduh Excel</a>
         <button class="rk-report-btn rk-report-btn--primary" type="button" onclick="window.print()"><i class="fa-solid fa-download"></i> Unduh PDF</button>
     </div>
-
-    <section class="rk-late-card" aria-label="Total keterlambatan">
-        <div><h2 class="rk-late-title">Total Keterlambatan</h2><p class="rk-late-sub">Ringkasan keterlambatan pegawai</p></div>
-        <strong class="rk-late-value">{{ $totalTerlambat }}<small>hari</small></strong>
-    </section>
 
     <div class="rk-report-table-wrap">
         <table class="rk-report-table">
@@ -80,6 +103,63 @@
             </tbody>
         </table>
     </div>
+    <section class="rk-late-card" aria-label="Total keterlambatan">
+        <div class="rk-late-top">
+          <div>
+            <h2 class="rk-late-title">Total Keterlambatan</h2>
+            <p class="rk-late-sub">Ringkasan keterlambatan pegawai</p>
+          </div>
+          <strong class="rk-late-value">{{ $totalTerlambat }}<small>hari · {{ $ringkasanKeterlambatan['total_durasi'] }}</small></strong>
+        </div>
+        <div class="rk-late-table-wrap">
+            <table class="rk-late-table">
+                <thead><tr><th>Kategori</th><th>Jumlah</th><th>Durasi</th><th>Ketentuan</th></tr></thead>
+                <tbody>
+                    @if ($ringkasanKeterlambatan['tingkat1_hari'] > 0)
+                        <tr><td><span class="rk-late-category">Terlambat 1<small>1-{{ config('tardiness.tingkat_1_maks_menit') }} menit</small></span></td><td>{{ $ringkasanKeterlambatan['tingkat1_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat1_durasi'] }}</td><td>Logbook dapat diisi dan uang makan tidak dipotong</td></tr>
+                    @endif
+                    @if ($ringkasanKeterlambatan['tingkat2_hari'] > 0)
+                        <tr><td><span class="rk-late-category">Terlambat 2<small>{{ config('tardiness.tingkat_1_maks_menit') + 1 }}-{{ config('tardiness.tingkat_2_maks_menit') }} menit</small></span></td><td>{{ $ringkasanKeterlambatan['tingkat2_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat2_durasi'] }}</td><td>Tidak dapat mengisi logbook</td></tr>
+                    @endif
+                    @if ($ringkasanKeterlambatan['tingkat3_hari'] > 0)
+                        <tr><td><span class="rk-late-category">Terlambat 3<small>&gt;{{ config('tardiness.tingkat_2_maks_menit') }} menit</small></span></td><td>{{ $ringkasanKeterlambatan['tingkat3_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat3_durasi'] }}</td><td>Tidak mendapatkan uang makan dan tidak dapat mengisi logbook</td></tr>
+                    @endif
+                    @if ($totalTerlambat === 0)
+                        <tr><td colspan="4">Belum ada keterlambatan tercatat.</td></tr>
+                    @endif
+                </tbody>
+            </table>
+        </div>
+        @if ($totalTerlambat > 0)
+            <div class="rk-late-summary">
+                <h3 class="rk-late-summary-title">Kesimpulan perhitungan</h3>
+                <div class="rk-late-summary-grid">
+                    @if ($ringkasanKeterlambatan['tingkat2_hari'] > 0)
+                        <div class="rk-late-summary-item">
+                            <div class="rk-late-summary-label">Potongan Uang Makan</div>
+                            <div class="rk-late-summary-value">Rp{{ number_format($ringkasanKeterlambatan['potongan_uang_makan'], 0, ',', '.') }}</div>
+                            <div class="rk-late-summary-note">{{ $ringkasanKeterlambatan['tingkat2_hari'] }} hari Tingkat 2 x Rp{{ number_format(config('tardiness.potongan_uang_makan_tingkat_2_per_hari'), 0, ',', '.') }} per hari</div>
+                        </div>
+                    @endif
+                    @if ($ringkasanKeterlambatan['tingkat3_hari'] > 0)
+                        <div class="rk-late-summary-item">
+                            <div class="rk-late-summary-label">Tanpa Uang Makan</div>
+                            <div class="rk-late-summary-value">{{ $ringkasanKeterlambatan['tingkat3_hari'] }} hari</div>
+                            <div class="rk-late-summary-note">Berdasarkan keterlambatan Tingkat 3</div>
+                        </div>
+                    @endif
+                    @if ($ringkasanKeterlambatan['tingkat1_hari'] > 0)
+                        <div class="rk-late-summary-item">
+                            <div class="rk-late-summary-label">Akumulasi Insentif Tingkat 1</div>
+                            <div class="rk-late-summary-value">{{ $ringkasanKeterlambatan['insentif_persen_3_bulan'] }}%</div>
+                            <div class="rk-late-summary-note">{{ $ringkasanKeterlambatan['insentif_menit_3_bulan'] }} menit x {{ config('tardiness.insentif_persen_per_menit') }}% dalam {{ config('tardiness.periode_insentif_bulan') }} bulan</div>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        @endif
+    </section>
+
     <p class="rk-report-foot">Dibuat {{ now()->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') }} WIB · Ringkasan mencakup seluruh data logbook dan fingerprint yang tersedia.</p>
 </main>
 @endsection

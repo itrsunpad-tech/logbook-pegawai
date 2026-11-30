@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\FingerprintLog;
+use App\Models\FingerprintAttendanceOverride;
 use App\Models\Logbook;
 use App\Models\User;
 use App\Support\WorkSchedule;
@@ -20,18 +21,25 @@ class RekapLogbookController extends Controller
         $filter = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $kata = trim($filter['q'] ?? '');
         $instalasi = $request->query('instalasi');
-        $daftarInstalasi = User::query()
+        $instalasiValid = $instalasi !== null && User::query()
+            ->where('role', User::ROLE_PEGAWAI)
+            ->where('employee_instalasi', $instalasi)
+            ->exists();
+        if (! $instalasiValid) {
+            $instalasi = null;
+        }
+
+        $queryInstalasi = User::query()
             ->where('role', User::ROLE_PEGAWAI)
             ->whereNotNull('employee_instalasi')
             ->where('employee_instalasi', '!=', '')
             ->when(!$instalasi && $kata !== '', fn ($query) => $query->where('employee_instalasi', 'like', "%{$kata}%"))
             ->selectRaw('employee_instalasi, COUNT(*) as total_pegawai')
             ->groupBy('employee_instalasi')
-            ->orderBy('employee_instalasi')
-            ->get();
+            ->orderBy('employee_instalasi');
 
         $pegawai = null;
-        if ($instalasi !== null && $daftarInstalasi->contains('employee_instalasi', $instalasi)) {
+        if ($instalasiValid) {
             $pegawai = User::query()
                 ->where('role', User::ROLE_PEGAWAI)
                 ->where('employee_instalasi', $instalasi)
@@ -44,6 +52,8 @@ class RekapLogbookController extends Controller
                 ->paginate(20)
                 ->withQueryString();
         }
+
+        $daftarInstalasi = $queryInstalasi->paginate(9)->withQueryString();
 
         return view('admin.rekap.index', compact('daftarInstalasi', 'instalasi', 'pegawai', 'kata'));
     }
@@ -112,20 +122,32 @@ class RekapLogbookController extends Controller
             ], $index === 0 ? 6 : 4, 25);
         }
 
-        $sheetRows[] = $row(10, [
-            'A' => 'Total Keterlambatan',
-            'B' => $data['totalTerlambat'] . ' hari',
-            'C' => '—',
-            'D' => '—',
-            'E' => '—',
-        ], 4, 25);
+        $sheetRows[] = $row(10, ['A' => 'Total Keterlambatan', 'B' => $data['totalTerlambat'] . ' hari'], 4, 25);
+        $sheetRows[] = $row(11, [
+            'A' => 'Terlambat 1 (1–' . config('tardiness.tingkat_1_maks_menit') . ' menit)',
+            'B' => $data['ringkasanKeterlambatan']['tingkat1_hari'] . ' hari',
+            'C' => $data['ringkasanKeterlambatan']['insentif_menit_3_bulan'] . ' menit (3 bulan)',
+            'D' => $data['ringkasanKeterlambatan']['insentif_menit_3_bulan'] . ' menit x ' . config('tardiness.insentif_persen_per_menit') . '%',
+            'E' => $data['ringkasanKeterlambatan']['insentif_persen_3_bulan'] . '% akumulasi 3 bulan',
+        ], 4, 23);
+        $sheetRows[] = $row(12, [
+            'A' => 'Terlambat 2 (' . (config('tardiness.tingkat_1_maks_menit') + 1) . '–' . config('tardiness.tingkat_2_maks_menit') . ' menit)',
+            'B' => $data['ringkasanKeterlambatan']['tingkat2_hari'] . ' hari',
+            'C' => 'Potongan uang makan',
+            'D' => $data['ringkasanKeterlambatan']['tingkat2_hari'] . ' hari x Rp' . number_format(config('tardiness.potongan_uang_makan_tingkat_2_per_hari'), 0, ',', '.') . ' = Rp' . number_format($data['ringkasanKeterlambatan']['potongan_uang_makan'], 0, ',', '.'),
+        ], 4, 23);
+        $sheetRows[] = $row(13, [
+            'A' => 'Terlambat 3 (>' . config('tardiness.tingkat_2_maks_menit') . ' menit)',
+            'B' => $data['ringkasanKeterlambatan']['tingkat3_hari'] . ' hari',
+            'C' => 'Uang makan tidak diberikan',
+        ], 4, 23);
 
         $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<dimension ref="A1:E10"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+            . '<dimension ref="A1:E13"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
             . '<cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="3" width="17" customWidth="1"/><col min="4" max="5" width="24" customWidth="1"/></cols>'
             . '<sheetData>' . implode('', $sheetRows) . '</sheetData>'
-            . '<autoFilter ref="A6:E10"/><mergeCells count="4"><mergeCell ref="A1:E1"/><mergeCell ref="B2:E2"/><mergeCell ref="B3:E3"/><mergeCell ref="B4:E4"/></mergeCells>'
+            . '<autoFilter ref="A6:E9"/><mergeCells count="4"><mergeCell ref="A1:E1"/><mergeCell ref="B2:E2"/><mergeCell ref="B3:E3"/><mergeCell ref="B4:E4"/></mergeCells>'
             . '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>';
 
         $styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -179,15 +201,29 @@ class RekapLogbookController extends Controller
         $jadwalKerjaPegawai = WorkSchedule::jadwalKerja($user);
 
         $absensiPerHari = collect();
+        $koreksiAbsensiPerTanggal = FingerprintAttendanceOverride::query()
+            ->where('user_id', $user->id)
+            ->get()
+            ->keyBy(fn (FingerprintAttendanceOverride $koreksi) => $koreksi->tanggal->toDateString());
         if ($user->fingerprint_id) {
             $absensiPerHari = FingerprintLog::query()
                 ->where('fingerprint_id', $user->fingerprint_id)
                 ->whereIn('punch_state', [0, 1])
                 ->orderBy('punched_at')
-                ->get()
-                ->groupBy(fn (FingerprintLog $log) => $log->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->toDateString())
-                ->map(function ($logs, $tanggal) use ($user, $shiftHarianPerTanggal, $jadwalKerjaPegawai) {
-                    $masuk = $logs->first(fn (FingerprintLog $log) => (int) $log->punch_state === 0);
+                ->get();
+            $absensiPerHari = WorkSchedule::kelompokkanTapPerHari($absensiPerHari)
+                ->map(function ($logs, $tanggal) use ($user, $shiftHarianPerTanggal, $jadwalKerjaPegawai, $koreksiAbsensiPerTanggal) {
+                    $pemetaanTap = WorkSchedule::petakanCheckInCheckOut(
+                        $user,
+                        $logs,
+                        $shiftHarianPerTanggal->get($tanggal)?->shift,
+                        $jadwalKerjaPegawai
+                    );
+                    $masuk = $pemetaanTap['masuk'];
+                    $koreksi = $koreksiAbsensiPerTanggal->get($tanggal);
+                    $waktuMasuk = $koreksi ? $koreksi->check_in_at : $masuk?->punched_at;
+                    $shiftTap = $pemetaanTap['shift'];
+                    $menitTerlambat = WorkSchedule::menitTerlambat($waktuMasuk, $shiftTap);
                     $durasi = WorkSchedule::durasiDariTap(
                         $user,
                         $logs,
@@ -198,7 +234,8 @@ class RekapLogbookController extends Controller
                     return [
                         'tanggal' => $tanggal,
                         'menit' => $durasi,
-                        'terlambat' => $masuk && $masuk->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i:s') > '08:00:00',
+                        'menit_terlambat' => $menitTerlambat,
+                        'tingkat_terlambat' => WorkSchedule::tingkatTerlambat($menitTerlambat),
                     ];
                 });
         }
@@ -207,7 +244,31 @@ class RekapLogbookController extends Controller
         $jamKerjaApprovedMenit = (int) $absensiPerHari
             ->filter(fn (array $hari) => $approvedDates->has($hari['tanggal']))
             ->sum('menit');
-        $totalTerlambat = $absensiPerHari->filter(fn (array $hari) => $hari['terlambat'])->count();
+        $dataTerlambat = $absensiPerHari->filter(fn (array $hari) => $hari['tingkat_terlambat'] !== null);
+        $totalTerlambat = $dataTerlambat->count();
+        $tingkat1 = $dataTerlambat->where('tingkat_terlambat', 1);
+        $tingkat2 = $dataTerlambat->where('tingkat_terlambat', 2);
+        $tingkat3 = $dataTerlambat->where('tingkat_terlambat', 3);
+        $periodeInsentifBulan = (int) config('tardiness.periode_insentif_bulan', 3);
+        $awalPeriodeInsentif = now(FingerprintLog::TZ_TAMPIL)->subMonths($periodeInsentifBulan - 1)->startOfMonth()->toDateString();
+        $menitInsentifTigaBulan = (int) $tingkat1
+            ->filter(fn (array $hari) => $hari['tanggal'] >= $awalPeriodeInsentif && $hari['tanggal'] <= now(FingerprintLog::TZ_TAMPIL)->toDateString())
+            ->sum('menit_terlambat');
+        $ringkasanKeterlambatan = [
+            'total_menit' => (int) $dataTerlambat->sum('menit_terlambat'),
+            'tingkat1_hari' => $tingkat1->count(),
+            'tingkat1_menit' => (int) $tingkat1->sum('menit_terlambat'),
+            'tingkat2_hari' => $tingkat2->count(),
+            'tingkat2_menit' => (int) $tingkat2->sum('menit_terlambat'),
+            'potongan_uang_makan' => $tingkat2->count() * (int) config('tardiness.potongan_uang_makan_tingkat_2_per_hari', 20000),
+            'tingkat3_hari' => $tingkat3->count(),
+            'tingkat3_menit' => (int) $tingkat3->sum('menit_terlambat'),
+            'insentif_menit_3_bulan' => $menitInsentifTigaBulan,
+            'insentif_persen_3_bulan' => $menitInsentifTigaBulan * (int) config('tardiness.insentif_persen_per_menit', 1),
+        ];
+        foreach (['total', 'tingkat1', 'tingkat2', 'tingkat3'] as $durasiKey) {
+            $ringkasanKeterlambatan[$durasiKey . '_durasi'] = $this->formatDurasi($ringkasanKeterlambatan[$durasiKey . '_menit']);
+        }
         $lembur = $logbooks->where('jenis', Logbook::LEMBUR);
         $lemburApproved = $lembur->where('status', Logbook::STATUS_DISETUJUI);
         $oncall = $logbooks->where('jenis', Logbook::ONCALL);
@@ -226,7 +287,7 @@ class RekapLogbookController extends Controller
             ['nama' => 'On Call', 'diisi' => $oncall->count(), 'approved' => $oncallApproved->count(), 'menit' => $durasi($oncall), 'approved_menit' => $durasi($oncallApproved), 'satuan' => 'kali'],
         ];
 
-        return compact('ringkasan', 'totalTerlambat');
+        return compact('ringkasan', 'totalTerlambat', 'ringkasanKeterlambatan');
     }
 
     private function formatDurasi(int $menit): string

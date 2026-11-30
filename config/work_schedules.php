@@ -13,6 +13,12 @@ return [
         'Middle' => ['Middle'],
     ],
 
+    // Fallback untuk pegawai yang jenis jam kerjanya belum diisi HC.
+    // Nilai key harus sama dengan users.employee_instalasi.
+    'instalasi_jam_kerja' => [
+        'Staff IT' => 'Office Hour',
+    ],
+
     // Tap masuk sampai sekian menit SEBELUM jam mulai shift tetap dihitung shift tersebut.
     'toleransi_menit' => 60,
 

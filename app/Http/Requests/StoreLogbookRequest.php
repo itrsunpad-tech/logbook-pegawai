@@ -4,8 +4,11 @@ namespace App\Http\Requests;
 
 use App\Http\Controllers\LogbookController;
 use App\Models\Logbook;
+use App\Models\FingerprintLog;
+use App\Models\LogbookAccessOverride;
 use App\Models\Shift;
 use App\Support\WorkSchedule;
+use Carbon\Carbon;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -202,7 +205,7 @@ class StoreLogbookRequest extends FormRequest
                 }
             }
 
-                        if ($jenis === 'harian') {
+            if ($jenis === 'harian') {
                 $pegawai = $this->user();
                 $shift = \App\Models\Shift::find($this->input('shift_id'));
                 $namaShiftDiizinkan = WorkSchedule::shiftNames($pegawai);
@@ -228,6 +231,36 @@ class StoreLogbookRequest extends FormRequest
 
                 if ($this->boolean('is_dinas_luar') && ! $dinasLuarTanpaFingerprint && $this->tipeShift() !== 'kerja') {
                     $validator->errors()->add('is_dinas_luar', 'Dinas Luar hanya dapat dipilih untuk shift kerja.');
+                }
+
+                $aksesLogbookDibuka = LogbookAccessOverride::query()
+                    ->where('user_id', $pegawai->id)
+                    ->whereDate('tanggal', $this->input('tanggal'))
+                    ->exists();
+
+                if (! $aksesLogbookDibuka && ! $this->boolean('is_dinas_luar') && ! $izinSakit && ! $cuti && $pegawai->fingerprint_id) {
+                    $tanggalLokal = Carbon::parse($this->input('tanggal'), FingerprintLog::TZ_TAMPIL);
+                    $masuk = FingerprintLog::query()
+                        ->where('fingerprint_id', $pegawai->fingerprint_id)
+                        ->where('punch_state', 0)
+                        ->whereBetween('punched_at', [$tanggalLokal->copy()->startOfDay()->utc(), $tanggalLokal->copy()->endOfDay()->utc()])
+                        ->orderBy('punched_at')
+                        ->first();
+
+                    if ($masuk) {
+                        $waktuTap = $masuk->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL);
+                        $shiftTap = WorkSchedule::cocokkanDariTap($pegawai, $waktuTap);
+                        $menitTerlambat = WorkSchedule::menitTerlambat($waktuTap, $shiftTap);
+                        $tingkatTerlambat = WorkSchedule::tingkatTerlambat($menitTerlambat);
+
+                        if ($tingkatTerlambat !== null && $tingkatTerlambat >= 2) {
+                            $validator->errors()->add(
+                                'tanggal',
+                                "Terlambat {$tingkatTerlambat} · {$menitTerlambat} menit. Pengisian logbook harian terkunci."
+                            );
+                            return;
+                        }
+                    }
                 }
             }
 

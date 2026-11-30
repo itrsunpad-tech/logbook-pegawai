@@ -107,6 +107,12 @@ Route::middleware(['auth', 'admin'])
         Route::get('/sidik-jari/terbaru', [SidikJariController::class, 'terbaru'])
             ->name('sidik-jari.terbaru');
 
+        Route::post('/sidik-jari/buka-akses-logbook', [SidikJariController::class, 'bukaAksesLogbook'])
+            ->name('sidik-jari.buka-akses-logbook');
+
+        Route::post('/sidik-jari/reset-waktu', [SidikJariController::class, 'resetWaktu'])
+            ->name('sidik-jari.reset-waktu');
+
         // ACC logbook
         Route::get('/logbook', [AdminLogbookController::class, 'index'])
             ->name('logbook.index');

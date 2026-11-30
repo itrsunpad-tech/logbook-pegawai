@@ -31,8 +31,10 @@
     .lb-monitor-table tbody tr { background:#fff; transition:background .15s ease; }
     .lb-monitor-table tbody tr:hover { background:#f8faff; }
     .lb-monitor-status { color:#34445c; font-weight:600; }
-    .lb-monitor-status span { display:inline-flex; align-items:center; min-height:24px; padding:3px 11px; border-radius:999px; background:#eef2f7; color:#52647e; font-size:12px; font-weight:600; line-height:1.2; }
-    .lb-monitor-status[data-status="Terlambat"] span { background:#fee2e2; color:#b91c1c; }
+    .lb-monitor-status span { display:inline-flex; align-items:center; min-height:21px; padding:2px 8px; border-radius:999px; background:#eef2f7; color:#52647e; font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap; }
+    .lb-monitor-status[data-tingkat="1"] span { background:#fff7df; color:#9a6700; }
+    .lb-monitor-status[data-tingkat="2"] span { background:#fff0df; color:#a94d00; }
+    .lb-monitor-status[data-tingkat="3"] span { background:#fee2e2; color:#b91c1c; }
     .lb-monitor-status[data-status="Tepat waktu"] span { background:#e2f3e9; color:#137344; }
     .lb-monitor-status[data-status="Tidak tercatat"] span { background:#e9edf3; color:#52647e; }
     .lb-monitor-kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:0 0 14px; }
@@ -52,10 +54,21 @@
     .lb-monitor-kpi-stat-value small { color:#94a3b8; font-size:11px; font-weight:600; }
     .lb-monitor-kpi-stat-hours { display:flex; align-items:center; gap:6px; margin-top:8px; padding-top:7px; border-top:1px solid #e6edf5; color:#45556d; font-size:11px; font-weight:700; white-space:nowrap; }
     .lb-monitor-kpi-stat-hours i { color:#94a3b8; }
-    .lb-monitor-kpi--late .lb-monitor-kpi-stat { min-height:96px; display:flex; flex-direction:column; justify-content:center; }
-    .lb-monitor-kpi--late .lb-monitor-kpi-stat-value { font-size:32px; }
+    .lb-late-box { padding:8px 12px 4px; border:1px solid #e1e9f4; border-radius:14px; }
+    .lb-late-total { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding-bottom:8px; }
+    .lb-late-total .lb-monitor-kpi-stat-value { margin-top:0; white-space:nowrap; }
+    .lb-late-breakdown { color:#53657e; font-size:11px; line-height:1.35; }
+    .lb-late-breakdown-head,.lb-late-breakdown-row { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(64px,.7fr) minmax(64px,.7fr); align-items:center; gap:8px; }
+    .lb-late-breakdown-head { padding-bottom:5px; color:#5b6b85; font-size:10px; font-weight:700; }
+    .lb-late-breakdown-head span:not(:first-child),.lb-late-count,.lb-late-minutes { text-align:right; }
+    .lb-late-breakdown-row { min-height:37px; border-top:1px solid #e5ebf3; }
+    .lb-late-category { display:grid; gap:1px; color:#17233c; font-size:12px; font-weight:700; }
+    .lb-late-category small { color:#7a879d; font-size:10px; font-weight:500; }
+    .lb-late-count,.lb-late-minutes { color:#17233c; font-size:12px; font-weight:600; white-space:nowrap; }
+    .lb-tardiness-lock { margin:0 0 9px; padding:9px 11px; border:1px solid #fecaca; border-radius:9px; background:#fff1f2; color:#b4232e; font-size:12px; font-weight:650; line-height:1.45; }
+    .lb-tardiness-lock[hidden] { display:none; }
     .lb-monitor-input-data { display:none; }
-    @media(max-width:700px) { .lb-monitor-kpis { grid-template-columns:1fr; gap:9px; } }
+    @media(max-width:700px) { .lb-monitor-kpis { grid-template-columns:1fr; gap:9px; } .lb-late-breakdown-head,.lb-late-breakdown-row { grid-template-columns:minmax(0,1.2fr) minmax(52px,.7fr) minmax(52px,.7fr); gap:5px; } }
     .lb-monitor-pagination { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; }
     .lb-monitor-pages { display:flex; gap:4px; }
     .lb-monitor-range { color:var(--muted); font-size:11px; font-weight:600; }
@@ -726,6 +739,7 @@
 
             <div class="lb-field" id="harian-ringkasan-box">
                 <label class="lb-label" id="harian-ringkasan-label">Ringkasan Kegiatan <span class="lb-required">*</span></label>
+                <div id="harian-late-lock" class="lb-tardiness-lock" role="alert" aria-live="assertive" hidden></div>
                 <textarea
                     id="harian-ringkasan-input"
                     name="ringkasan"
@@ -936,7 +950,18 @@
                 </div>
                 <div class="lb-monitor-kpi lb-monitor-kpi--late">
                     <div class="lb-monitor-kpi-head"><i class="fa-solid fa-triangle-exclamation"></i> Total Keterlambatan</div>
-                    <div class="lb-monitor-kpi-pair"><div class="lb-monitor-kpi-stat"><span class="lb-monitor-kpi-stat-label">Hari terlambat</span><strong class="lb-monitor-kpi-stat-value"><span id="monitor-total-terlambat">0</span> <small>hari</small></strong></div></div>
+                    <div class="lb-late-box">
+                        <div class="lb-late-total">
+                            <span class="lb-monitor-kpi-stat-label">Hari terlambat</span>
+                            <strong class="lb-monitor-kpi-stat-value"><span id="monitor-total-terlambat">0</span> <small>hari · <span id="monitor-total-terlambat-menit">0</span> menit</small></strong>
+                        </div>
+                        <div class="lb-late-breakdown">
+                            <div class="lb-late-breakdown-head"><span>Kategori</span><span>Jumlah</span><span>Durasi</span></div>
+                            <div class="lb-late-breakdown-row"><span class="lb-late-category">Terlambat 1<small>1–{{ config('tardiness.tingkat_1_maks_menit') }} menit</small></span><span class="lb-late-count" id="monitor-late-tier1-count">0 hari</span><span class="lb-late-minutes" id="monitor-late-tier1-minutes">0 menit</span></div>
+                            <div class="lb-late-breakdown-row"><span class="lb-late-category">Terlambat 2<small>{{ config('tardiness.tingkat_1_maks_menit') + 1 }}–{{ config('tardiness.tingkat_2_maks_menit') }} menit</small></span><span class="lb-late-count" id="monitor-late-tier2-count">0 hari</span><span class="lb-late-minutes" id="monitor-late-tier2-minutes">0 menit</span></div>
+                            <div class="lb-late-breakdown-row"><span class="lb-late-category">Terlambat 3<small>&gt;{{ config('tardiness.tingkat_2_maks_menit') }} menit</small></span><span class="lb-late-count" id="monitor-late-tier3-count">0 hari</span><span class="lb-late-minutes" id="monitor-late-tier3-minutes">0 menit</span></div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="lb-monitor-input-data" aria-hidden="true">
@@ -946,9 +971,9 @@
             </div>
             <div class="lb-card">
             <div class="lb-monitor-filters">
-                <label>Dari tanggal<input type="date" id="monitor-dari" value="{{ $mulaiKalender->format('Y-m-d') }}"></label>
+                <label>Dari tanggal<input type="date" id="monitor-dari" value="{{ $mulaiMonitoring->format('Y-m-d') }}"></label>
                 <label>Sampai tanggal<input type="date" id="monitor-sampai" value="{{ $akhirKalender->format('Y-m-d') }}"></label>
-                <label>Status<select id="monitor-status"><option value="">Semua status</option><option>Tepat waktu</option><option>Terlambat</option><option>Tidak tercatat</option></select></label>
+                <label>Status<select id="monitor-status"><option value="">Semua status</option><option>Tepat waktu</option><option>Terlambat</option><option>Tidak tercatat</option><option>Jadwal belum diatur</option></select></label>
                 <span class="lb-monitor-summary" id="monitor-summary"></span>
             </div>
             <div class="lb-monitor-wrap">
@@ -956,13 +981,13 @@
                     <thead><tr><th>No.</th><th>Tanggal</th><th>Jenis Absensi</th><th>Waktu Check In</th><th>Waktu Check Out</th><th>Status keterlambatan</th></tr></thead>
                     <tbody>
                     @forelse ($monitoringAbsensi as $absensi)
-                        <tr data-absensi-row data-tanggal="{{ $absensi['tanggal'] }}" data-status="{{ $absensi['status'] }}" data-kerja-menit="{{ $absensi['kerja_menit'] }}" data-lembur-menit="{{ $absensi['lembur_menit'] }}">
+                        <tr data-absensi-row data-tanggal="{{ $absensi['tanggal'] }}" data-status="{{ $absensi['status_filter'] }}" data-tingkat="{{ $absensi['tingkat_terlambat'] ?? '' }}" data-menit-terlambat="{{ $absensi['menit_terlambat'] }}" data-kerja-menit="{{ $absensi['kerja_menit'] }}" data-lembur-menit="{{ $absensi['lembur_menit'] }}">
                             <td data-row-number></td>
                             <td>{{ \Carbon\Carbon::parse($absensi['tanggal'])->locale('id')->translatedFormat('d F Y') }}</td>
                             <td>{{ $absensi['metode'] }}</td>
                             <td>{{ $absensi['check_in'] ?? '—' }}</td>
                             <td>{{ $absensi['check_out'] ?? '—' }}</td>
-                            <td class="lb-monitor-status" data-status="{{ $absensi['status'] }}"><span>{{ $absensi['status'] }}</span></td>
+                            <td class="lb-monitor-status" data-status="{{ $absensi['status_filter'] }}" data-tingkat="{{ $absensi['tingkat_terlambat'] ?? '' }}"><span>{{ $absensi['status'] }}</span></td>
                         </tr>
                     @empty
                         <tr><td colspan="6">Belum ada data fingerprint pada rentang ini.</td></tr>
@@ -1185,8 +1210,13 @@
     id="logbook-data"
     hidden
     data-kalender='@json($kalender ?? [])'
+    data-akses-logbook='@json($aksesLogbookTanggal ?? [])'
     data-libur='@json($libur ?? [])'
     data-hari-ini='@json($hariIni)'
+    data-insentif-mulai='@json($mulaiMonitoring->toDateString())'
+    data-insentif-sampai='@json($akhirKalender->toDateString())'
+    data-insentif-rate='@json(config("tardiness.insentif_persen_per_menit", 1))'
+    data-potongan-makan='@json(config("tardiness.potongan_uang_makan_tingkat_2_per_hari", 20000))'
     data-dibuka='@json($dibuka)'
     data-jenis-lama='@json($jenisLama)'
     data-banding-url="{{ route('logbook.banding', ['logbook' => '__ID__'], false) }}"
@@ -1212,7 +1242,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Data dari server (dikirim lewat atribut data-* di #logbook-data)
     const serverData = qs('#logbook-data').dataset;
-    const readData = (name) => JSON.parse(serverData[name]);
+    const readData = (name) => {
+        const datasetKey = name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+        const value = serverData[datasetKey];
+
+        return value === undefined ? null : JSON.parse(value);
+    };
 
     // Data kalender berisi logbook dan hari libur untuk bulan lalu serta bulan ini.
     let DATA = readData('kalender');
@@ -1696,6 +1731,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const dinasBuktiInput = qs('#harian-dinas-bukti');
     const specialDescriptionLabel = qs('#harian-special-description-label');
     const specialProofLabel = qs('#harian-special-proof-label');
+    const tardinessByDate = new Map([...qsa('[data-absensi-row]')].map((row) => [row.dataset.tanggal, {
+        tingkat: Number(row.dataset.tingkat || 0),
+        menit: Number(row.dataset.menitTerlambat || 0),
+    }]));
+    const aksesLogbookDibuka = new Set(readData('akses-logbook') || []);
+    const keterlambatanTanggalDipilih = () => {
+        const tanggal = dateInput?.value || '';
+        const row = [...qsa('[data-absensi-row]')].find((item) => item.dataset.tanggal === tanggal);
+        const data = tardinessByDate.get(tanggal);
+
+        return {
+            tingkat: Number(data?.tingkat || row?.dataset.tingkat || 0),
+            menit: Number(data?.menit ?? row?.dataset.menitTerlambat ?? 0),
+            aksesDibuka: aksesLogbookDibuka.has(tanggal),
+        };
+    };
+    const teksPeringatanTerlambat = (tingkat, menit) => {
+        if (tingkat < 2) return '';
+
+        return `Terlambat ${menit} menit (Tingkat ${tingkat}) Logbook harian tidak dapat diisi. Silakan hubungi HC.`;
+    };
 
     const syncFileName = (input) => {
         const picker = input.closest('.lb-file-picker');
@@ -1887,6 +1943,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (sequence !== requestSequence) return;
 
                 if (result.status === 'matched' && result.shift) {
+                    tardinessByDate.set(result.tanggal, {
+                        tingkat: Number(result.tingkat_terlambat || 0),
+                        menit: Number(result.menit_terlambat || 0),
+                    });
                     shiftHelp.classList.remove('is-warning');
                     shiftSelect.value = String(result.shift.id);
                     if (shiftDisplay) {
@@ -1897,7 +1957,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         dateInput.value = result.tanggal;
                         dateInput.dispatchEvent(new Event('change', { bubbles: true }));
                     }
-                    shiftHelp.textContent = `Fingerprint pukul ${result.waktu_fingerprint} WIB terdeteksi. Jadwal terisi otomatis.`;
+                    const lateMessage = result.tingkat_terlambat
+                        ? ` Terlambat ${result.tingkat_terlambat} · ${result.menit_terlambat} menit.`
+                        : '';
+                    shiftHelp.textContent = `Fingerprint pukul ${result.waktu_fingerprint} WIB terdeteksi. Jadwal terisi otomatis.${lateMessage}`;
                     stopSchedulePolling();
                 } else {
                     if (result.status === 'waiting') {
@@ -2023,6 +2086,14 @@ document.addEventListener('DOMContentLoaded', () => {
             && (DATA[dateInput.value] || []).some((item) => item.is_izin_sakit && !item.bukti_url && item.status === 'Menunggu');
         const hanyaMelengkapiBukti = adaEntriIzinSakitTanpaBukti && Boolean(dinasBuktiInput.files?.length);
         const ringkasanTampil = tipe !== 'libur' && !modeKhusus;
+        const keterlambatan = keterlambatanTanggalDipilih();
+        const adaPeringatanTerlambat = keterlambatan.tingkat >= 2 && !keterlambatan.aksesDibuka;
+        const terkunciTerlambat = adaPeringatanTerlambat && !modeKhusus;
+        const lateLockMessage = qs('#harian-late-lock');
+        if (lateLockMessage) {
+            lateLockMessage.hidden = !adaPeringatanTerlambat || modeKhusus;
+            lateLockMessage.textContent = teksPeringatanTerlambat(keterlambatan.tingkat, keterlambatan.menit);
+        }
 
         dinasBox.style.display = '';
         dinasCheckbox.disabled = !isKerja && !bolehDinasLuarTanpaShift && !dinasLuar;
@@ -2052,9 +2123,11 @@ document.addEventListener('DOMContentLoaded', () => {
         cutiStartInput.required = isCuti;
         cutiEndInput.required = isCuti;
 
-        ringkasanBox.style.display = ringkasanTampil ? '' : 'none';
-        ringkasanInput.disabled = !ringkasanTampil;
-        ringkasanInput.required = ringkasanTampil;
+        ringkasanBox.style.display = ringkasanTampil || (adaPeringatanTerlambat && !modeKhusus) ? '' : 'none';
+        ringkasanLabel.style.display = ringkasanTampil && !adaPeringatanTerlambat ? '' : 'none';
+        ringkasanInput.style.display = ringkasanTampil && !adaPeringatanTerlambat ? '' : 'none';
+        ringkasanInput.disabled = !ringkasanTampil || terkunciTerlambat;
+        ringkasanInput.required = ringkasanTampil && !terkunciTerlambat;
 
         dinasRingkasanInput.disabled = !modeKhusus;
         dinasRingkasanInput.required = modeKhusus && !hanyaMelengkapiBukti;
@@ -2166,6 +2239,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 && (!sampai || row.dataset.tanggal <= sampai)
                 && (!status || row.dataset.status === status));
         const totalTerlambat = filtered.filter((row) => row.dataset.status === 'Terlambat').length;
+        const terlambatTingkat = (tingkat) => filtered.filter((row) => row.dataset.tingkat === String(tingkat));
+        const tingkat1 = terlambatTingkat(1);
+        const tingkat2 = terlambatTingkat(2);
+        const tingkat3 = terlambatTingkat(3);
+        const totalMenit = (items) => items.reduce((total, row) => total + (Number(row.dataset.menitTerlambat) || 0), 0);
         const totalKerjaMenit = filtered.reduce((total, row) => total + (Number(row.dataset.kerjaMenit) || 0), 0);
         const logbookInputs = [...document.querySelectorAll('[data-monitor-logbook]')]
             .filter((item) => (!dari || item.dataset.tanggal >= dari) && (!sampai || item.dataset.tanggal <= sampai));
@@ -2193,6 +2271,14 @@ document.addEventListener('DOMContentLoaded', () => {
         qs('#monitor-oncall-jam-diisi').textContent = formatDuration(minutesFor(oncall));
         qs('#monitor-oncall-jam-approved').textContent = formatDuration(minutesFor(oncallApproved));
         qs('#monitor-total-terlambat').textContent = totalTerlambat;
+        const updateTier = (tingkat, items) => {
+            qs(`#monitor-late-tier${tingkat}-count`).textContent = `${items.length} hari`;
+            qs(`#monitor-late-tier${tingkat}-minutes`).textContent = `${totalMenit(items)} menit`;
+        };
+        updateTier(1, tingkat1);
+        updateTier(2, tingkat2);
+        updateTier(3, tingkat3);
+        qs('#monitor-total-terlambat-menit').textContent = totalMenit([...tingkat1, ...tingkat2, ...tingkat3]);
         const pages = Math.max(1, Math.ceil(filtered.length / 10));
         window.monitorPage = Math.min(window.monitorPage || 1, pages);
         rows.forEach((row) => { row.hidden = true; });
@@ -2242,16 +2328,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const needsAutoSchedule = form.id === 'harian-form' && autoFingerprintSchedule;
         const formDate = qs('input[name="tanggal"]', form);
+        const lateLockMessage = form.id === 'harian-form' ? qs('#harian-late-lock') : null;
+        const declarationCheck = qs('.lb-declaration-check', form);
+        const submitWrap = qs('.lb-submit-wrap', form);
         const sync = () => {
             const tanpaFingerprint = needsAutoSchedule && hasSpecialMode();
             const tanggalTerkunciCuti = needsAutoSchedule
                 && isActiveCutiDate(formDate?.value || HARI_INI);
-            submit.disabled = !checkbox.checked || tanggalTerkunciCuti || (needsAutoSchedule && !shiftSelect?.value && !tanpaFingerprint);
+            const keterlambatan = keterlambatanTanggalDipilih();
+            const tingkatTerlambat = keterlambatan.tingkat;
+            const menitTerlambat = keterlambatan.menit;
+            const modeKhusus = needsAutoSchedule && hasSpecialMode();
+            const aksesDibuka = form.id === 'harian-form' && aksesLogbookDibuka.has(formDate?.value || '');
+            const adaPeringatanTerlambat = form.id === 'harian-form' && tingkatTerlambat >= 2 && !aksesDibuka;
+            const terkunciTerlambat = adaPeringatanTerlambat && !modeKhusus;
+            if (lateLockMessage) {
+                lateLockMessage.hidden = !adaPeringatanTerlambat || modeKhusus;
+                lateLockMessage.textContent = teksPeringatanTerlambat(tingkatTerlambat, menitTerlambat);
+            }
+            if (declarationCheck) declarationCheck.style.display = terkunciTerlambat ? 'none' : '';
+            if (submitWrap) submitWrap.style.display = terkunciTerlambat ? 'none' : '';
+            submit.disabled = !checkbox.checked || tanggalTerkunciCuti || terkunciTerlambat || (needsAutoSchedule && !shiftSelect?.value && !tanpaFingerprint);
         };
 
         checkbox.addEventListener('change', sync);
         formDate?.addEventListener('change', sync);
-        if (needsAutoSchedule) {
+        if (form.id === 'harian-form') {
             shiftSelect?.addEventListener('change', sync);
             modeCheckboxes.forEach((mode) => mode.addEventListener('change', sync));
             [cutiStartInput, cutiEndInput].forEach((input) => input?.addEventListener('change', sync));
@@ -2519,8 +2621,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     renderCalendar();
-
-
 
 });
 </script>

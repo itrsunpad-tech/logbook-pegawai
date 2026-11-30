@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreLogbookRequest;
 use App\Models\Holiday;
 use App\Models\FingerprintLog;
+use App\Models\FingerprintAttendanceOverride;
 use App\Models\Logbook;
+use App\Models\LogbookAccessOverride;
 use App\Models\Shift;
 use App\Models\User;
 use App\Support\WorkSchedule;
@@ -71,6 +73,7 @@ class LogbookController extends Controller
 
         // Kalender: bulan lalu + bulan berjalan
         [$mulaiKalender, $akhirKalender] = $this->rentangKalender();
+        $mulaiMonitoring = now(FingerprintLog::TZ_TAMPIL)->subMonths((int) config('tardiness.periode_insentif_bulan', 3) - 1)->startOfMonth()->copy();
 
         $kalender = $this->dataKalender($mulaiKalender, $akhirKalender);
         $libur = $this->dataLibur($mulaiKalender, $akhirKalender);
@@ -78,9 +81,14 @@ class LogbookController extends Controller
             ->filter(fn (Logbook $item) => $item->jenis === Logbook::HARIAN && ! $item->is_cuti && ! $item->is_izin_sakit)
             ->keyBy(fn (Logbook $item) => $item->tanggal->toDateString());
         $jadwalKerjaPegawai = WorkSchedule::jadwalKerja($pegawai);
+        $koreksiAbsensiPerTanggal = FingerprintAttendanceOverride::query()
+            ->where('user_id', $pegawai->id)
+            ->whereBetween('tanggal', [$mulaiMonitoring->toDateString(), $akhirKalender->toDateString()])
+            ->get()
+            ->keyBy(fn (FingerprintAttendanceOverride $koreksi) => $koreksi->tanggal->toDateString());
         $monitoringAbsensi = collect();
         if (Auth::user()->fingerprint_id) {
-            $awalUtc = $mulaiKalender->copy()->startOfDay()->utc();
+            $awalUtc = $mulaiMonitoring->copy()->startOfDay()->utc();
             $akhirUtc = $akhirKalender->copy()->endOfDay()->utc();
             $logs = FingerprintLog::query()
                 ->where('fingerprint_id', Auth::user()->fingerprint_id)
@@ -89,10 +97,19 @@ class LogbookController extends Controller
                 ->where('punched_at', '<=', $akhirUtc)
                 ->orderBy('punched_at')
                 ->get();
-            $monitoringAbsensi = $logs->groupBy(fn (FingerprintLog $log) => $log->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->toDateString())
-                ->map(function ($dailyLogs, $tanggal) use ($pegawai, $shiftHarianPerTanggal, $jadwalKerjaPegawai) {
-                    $checkIn = $dailyLogs->first(fn (FingerprintLog $log) => (int) $log->punch_state === 0);
-                    $checkOut = $dailyLogs->filter(fn (FingerprintLog $log) => (int) $log->punch_state === 1)->last();
+            $monitoringAbsensi = WorkSchedule::kelompokkanTapPerHari($logs)
+                ->map(function ($dailyLogs, $tanggal) use ($pegawai, $shiftHarianPerTanggal, $jadwalKerjaPegawai, $koreksiAbsensiPerTanggal) {
+                    $pemetaanTap = WorkSchedule::petakanCheckInCheckOut(
+                        $pegawai,
+                        $dailyLogs,
+                        $shiftHarianPerTanggal->get($tanggal)?->shift,
+                        $jadwalKerjaPegawai
+                    );
+                    $checkIn = $pemetaanTap['masuk'];
+                    $checkOut = $pemetaanTap['pulang'];
+                    $koreksi = $koreksiAbsensiPerTanggal->get($tanggal);
+                    $waktuCheckIn = $koreksi ? $koreksi->check_in_at : $checkIn?->punched_at;
+                    $waktuCheckOut = $koreksi ? $koreksi->check_out_at : $checkOut?->punched_at;
                     $overtimeIn = $dailyLogs->first(fn (FingerprintLog $log) => (int) $log->punch_state === 4);
                     $overtimeOut = $dailyLogs->filter(fn (FingerprintLog $log) => (int) $log->punch_state === 5)->last();
                     $toJakarta = fn (?FingerprintLog $log) => $log?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL);
@@ -105,22 +122,33 @@ class LogbookController extends Controller
                     $lemburMenit = $overtimeIn && $overtimeOut && $overtimeOut->punched_at->gt($overtimeIn->punched_at)
                         ? (int) $overtimeIn->punched_at->diffInMinutes($overtimeOut->punched_at)
                         : 0;
+                    $shiftTap = $pemetaanTap['shift'];
+                    $menitTerlambat = WorkSchedule::menitTerlambat($waktuCheckIn, $shiftTap);
+                    $tingkatTerlambat = WorkSchedule::tingkatTerlambat($menitTerlambat);
+                    $statusKeterlambatan = ! $checkIn
+                        ? 'Tidak tercatat'
+                        : (! $shiftTap
+                            ? 'Jadwal belum diatur'
+                            : ($tingkatTerlambat ? "Terlambat {$tingkatTerlambat} · {$menitTerlambat} menit" : 'Tepat waktu'));
 
                     return [
                         'tanggal' => $tanggal,
-                        'check_in' => $checkIn?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
-                        'check_out' => $checkOut?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
+                        'check_in' => $waktuCheckIn?->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
+                        'check_out' => $waktuCheckOut?->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
                         'metode' => $checkIn?->labelVerifikasi() ?? '—',
                         'kerja_menit' => $kerjaMenit,
                         'lembur_menit' => $lemburMenit,
-                        'status' => $checkIn ? ($checkIn->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i:s') > '08:00:00' ? 'Terlambat' : 'Tepat waktu') : 'Tidak tercatat',
+                        'status' => $statusKeterlambatan,
+                        'status_filter' => $checkIn ? (! $shiftTap ? 'Jadwal belum diatur' : ($tingkatTerlambat ? 'Terlambat' : 'Tepat waktu')) : 'Tidak tercatat',
+                        'tingkat_terlambat' => $tingkatTerlambat,
+                        'menit_terlambat' => $menitTerlambat,
                     ];
                 })->sortKeysDesc();
         }
         $monitoringInput = Logbook::query()
             ->where('user_id', Auth::id())
             ->whereIn('jenis', [Logbook::HARIAN, Logbook::LEMBUR, Logbook::ONCALL])
-            ->whereDate('tanggal', '>=', $mulaiKalender->toDateString())
+            ->whereDate('tanggal', '>=', $mulaiMonitoring->toDateString())
             ->whereDate('tanggal', '<=', $akhirKalender->toDateString())
             ->get(['tanggal', 'jenis', 'status', 'jam_mulai', 'jam_selesai'])
             ->map(function (Logbook $item) {
@@ -134,6 +162,13 @@ class LogbookController extends Controller
                     'menit' => $mulai && $selesai && $selesai->gt($mulai) ? (int) $mulai->diffInMinutes($selesai) : 0,
                 ];
             });
+        $aksesLogbookTanggal = LogbookAccessOverride::query()
+            ->where('user_id', Auth::id())
+            ->whereDate('tanggal', '>=', $mulaiKalender->toDateString())
+            ->whereDate('tanggal', '<=', $akhirKalender->toDateString())
+            ->pluck('tanggal')
+            ->map(fn ($tanggal) => Carbon::parse($tanggal)->toDateString())
+            ->all();
         $notifikasiStatus = Auth::user()->unreadNotifications()
             ->where('type', LogbookStatusChanged::class)
             ->latest()
@@ -155,8 +190,10 @@ class LogbookController extends Controller
             'hariIni',
             'kalender',
             'monitoringAbsensi',
+            'aksesLogbookTanggal',
             'monitoringInput',
             'mulaiKalender',
+            'mulaiMonitoring',
             'akhirKalender',
             'libur',
             'notifikasiStatus'
@@ -270,6 +307,9 @@ class LogbookController extends Controller
             ]);
         }
 
+        $menitTerlambat = WorkSchedule::menitTerlambat($waktuTap, $shift);
+        $tingkatTerlambat = WorkSchedule::tingkatTerlambat($menitTerlambat);
+
         return response()->json([
             'status' => 'matched',
             'message' => 'Jadwal otomatis dicocokkan dari fingerprint.',
@@ -281,6 +321,8 @@ class LogbookController extends Controller
             ],
             'tanggal' => $waktuTap->toDateString(),
             'waktu_fingerprint' => $waktuTap->format('H:i'),
+            'menit_terlambat' => $menitTerlambat,
+            'tingkat_terlambat' => $tingkatTerlambat,
         ]);
     }
 
