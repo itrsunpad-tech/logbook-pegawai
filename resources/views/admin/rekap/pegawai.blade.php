@@ -27,17 +27,13 @@
     .rk-late-table tr:last-child td { border-bottom:0; }
     .rk-late-table td:not(:first-child),.rk-late-table th:not(:first-child) { white-space:nowrap; }
     .rk-late-table td:last-child { min-width:280px; white-space:normal; line-height:1.45; }
-    .rk-late-category { display:grid; gap:2px; color:#24344d; font-weight:750; }
-    .rk-late-category small { color:#8492a6; font-size:11px; font-weight:500; }
+    .rk-late-category { display:grid; justify-items:start; gap:3px; color:#8492a6; font-size:11px; font-weight:500; line-height:1.2; }
+    .rk-late-category strong { display:inline-flex; padding:4px 8px; border-radius:999px; font-size:12px; font-weight:750; }
+    .rk-late-category--tier1 strong { background:#eaf2ff; color:#2457a6; }
+    .rk-late-category--tier2 strong { background:#fff7df; color:#9a6700; }
+    .rk-late-category--tier3 strong { background:#fee2e2; color:#b91c1c; }
     .rk-late-incentive { margin:12px 0 0; padding-top:11px; border-top:1px solid #e2e9f2; color:#52647e; font-size:13px; }
     .rk-late-incentive strong { color:#34445c; }
-    .rk-late-summary { margin-top:12px; padding:12px; border:1px solid #dce5f0; border-radius:11px; background:#f8fafd; }
-    .rk-late-summary-title { margin-bottom:9px; color:#52647e; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.035em; }
-    .rk-late-summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; }
-    .rk-late-summary-item { min-width:0; padding:9px 10px; border:1px solid #e2e9f2; border-radius:9px; background:#fff; }
-    .rk-late-summary-label { color:#718198; font-size:11px; font-weight:650; }
-    .rk-late-summary-value { margin-top:3px; color:#24344d; font-size:16px; font-weight:800; }
-    .rk-late-summary-note { margin-top:2px; color:#718198; font-size:11px; line-height:1.4; }
     .rk-export-tools { display:flex; align-items:center; justify-content:flex-end; gap:7px; margin-top:-8px; margin-bottom:-8px; }
     .rk-report-table-wrap { overflow-x:auto; border:1px solid #d8e3f1; border-radius:14px; background:#fff; box-shadow:0 5px 18px rgba(29,55,90,.06); }
     .rk-report-table { width:100%; border-collapse:collapse; font-size:13px; }
@@ -116,13 +112,13 @@
                 <thead><tr><th>Kategori</th><th>Jumlah</th><th>Durasi</th><th>Ketentuan</th></tr></thead>
                 <tbody>
                     @if ($ringkasanKeterlambatan['tingkat1_hari'] > 0)
-                        <tr><td><span class="rk-late-category">Terlambat 1<small>1-{{ config('tardiness.tingkat_1_maks_menit') }} menit</small></span></td><td>{{ $ringkasanKeterlambatan['tingkat1_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat1_durasi'] }}</td><td>Logbook dapat diisi dan uang makan tidak dipotong</td></tr>
+                        <tr><td><span class="rk-late-category rk-late-category--tier1"><strong>Terlambat 1</strong><span>1-{{ config('tardiness.tingkat_1_maks_menit') }} menit</span></span></td><td>{{ $ringkasanKeterlambatan['tingkat1_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat1_durasi'] }}</td><td>Logbook dapat diisi</td></tr>
                     @endif
                     @if ($ringkasanKeterlambatan['tingkat2_hari'] > 0)
-                        <tr><td><span class="rk-late-category">Terlambat 2<small>{{ config('tardiness.tingkat_1_maks_menit') + 1 }}-{{ config('tardiness.tingkat_2_maks_menit') }} menit</small></span></td><td>{{ $ringkasanKeterlambatan['tingkat2_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat2_durasi'] }}</td><td>Tidak dapat mengisi logbook</td></tr>
+                        <tr><td><span class="rk-late-category rk-late-category--tier2"><strong>Terlambat 2</strong><span>{{ config('tardiness.tingkat_1_maks_menit') + 1 }}-{{ config('tardiness.tingkat_2_maks_menit') }} menit</span></span></td><td>{{ $ringkasanKeterlambatan['tingkat2_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat2_durasi'] }}</td><td>Tidak dapat mengisi logbook</td></tr>
                     @endif
                     @if ($ringkasanKeterlambatan['tingkat3_hari'] > 0)
-                        <tr><td><span class="rk-late-category">Terlambat 3<small>&gt;{{ config('tardiness.tingkat_2_maks_menit') }} menit</small></span></td><td>{{ $ringkasanKeterlambatan['tingkat3_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat3_durasi'] }}</td><td>Tidak mendapatkan uang makan dan tidak dapat mengisi logbook</td></tr>
+                        <tr><td><span class="rk-late-category rk-late-category--tier3"><strong>Terlambat 3</strong><span>&gt;{{ config('tardiness.tingkat_2_maks_menit') }} menit</span></span></td><td>{{ $ringkasanKeterlambatan['tingkat3_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat3_durasi'] }}</td><td>Tidak dapat mengisi logbook</td></tr>
                     @endif
                     @if ($totalTerlambat === 0)
                         <tr><td colspan="4">Belum ada keterlambatan tercatat.</td></tr>
@@ -130,34 +126,6 @@
                 </tbody>
             </table>
         </div>
-        @if ($totalTerlambat > 0)
-            <div class="rk-late-summary">
-                <h3 class="rk-late-summary-title">Kesimpulan perhitungan</h3>
-                <div class="rk-late-summary-grid">
-                    @if ($ringkasanKeterlambatan['tingkat2_hari'] > 0)
-                        <div class="rk-late-summary-item">
-                            <div class="rk-late-summary-label">Potongan Uang Makan</div>
-                            <div class="rk-late-summary-value">Rp{{ number_format($ringkasanKeterlambatan['potongan_uang_makan'], 0, ',', '.') }}</div>
-                            <div class="rk-late-summary-note">{{ $ringkasanKeterlambatan['tingkat2_hari'] }} hari Tingkat 2 x Rp{{ number_format(config('tardiness.potongan_uang_makan_tingkat_2_per_hari'), 0, ',', '.') }} per hari</div>
-                        </div>
-                    @endif
-                    @if ($ringkasanKeterlambatan['tingkat3_hari'] > 0)
-                        <div class="rk-late-summary-item">
-                            <div class="rk-late-summary-label">Tanpa Uang Makan</div>
-                            <div class="rk-late-summary-value">{{ $ringkasanKeterlambatan['tingkat3_hari'] }} hari</div>
-                            <div class="rk-late-summary-note">Berdasarkan keterlambatan Tingkat 3</div>
-                        </div>
-                    @endif
-                    @if ($ringkasanKeterlambatan['tingkat1_hari'] > 0)
-                        <div class="rk-late-summary-item">
-                            <div class="rk-late-summary-label">Akumulasi Insentif Tingkat 1</div>
-                            <div class="rk-late-summary-value">{{ $ringkasanKeterlambatan['insentif_persen_3_bulan'] }}%</div>
-                            <div class="rk-late-summary-note">{{ $ringkasanKeterlambatan['insentif_menit_3_bulan'] }} menit x {{ config('tardiness.insentif_persen_per_menit') }}% dalam {{ config('tardiness.periode_insentif_bulan') }} bulan</div>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        @endif
     </section>
 
     <p class="rk-report-foot">Dibuat {{ now()->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') }} WIB · Ringkasan mencakup seluruh data logbook dan fingerprint yang tersedia.</p>

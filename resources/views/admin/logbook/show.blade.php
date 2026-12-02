@@ -123,7 +123,13 @@
                 <div class="acc-detail">{{ $detail }}</div>
             @endif
 
-            <div class="acc-summary">{{ $lb->ringkasan }}</div>
+            @if (filled($lb->ringkasan))
+                <div class="acc-summary-block">
+                    <div class="acc-summary-label">Ringkasan Kegiatan</div>
+                    <div class="acc-summary-text is-collapsed" data-summary-text>{{ $lb->ringkasan }}</div>
+                    <button type="button" class="acc-summary-toggle" data-summary-toggle aria-expanded="false" hidden>Baca selengkapnya</button>
+                </div>
+            @endif
 
             @if ($lb->bukti_path)
                 <div class="acc-evidence-row">
@@ -239,6 +245,41 @@
 </div>
 
 <script>
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-summary-text]').forEach((text) => {
+        const block = text.closest('.acc-summary-block');
+        const button = block?.querySelector('[data-summary-toggle]');
+        if (!button) return;
+
+        const sync = () => {
+            const expanded = button.getAttribute('aria-expanded') === 'true';
+            text.classList.add('is-collapsed');
+            const collapsedHeight = text.clientHeight;
+            text.classList.remove('is-collapsed');
+            const fullHeight = text.scrollHeight;
+            if (!expanded) text.classList.add('is-collapsed');
+
+            const hasOverflow = fullHeight > collapsedHeight + 2;
+            button.hidden = !hasOverflow;
+            if (!hasOverflow) {
+                text.classList.remove('is-collapsed');
+                button.setAttribute('aria-expanded', 'false');
+                button.textContent = 'Baca selengkapnya';
+            }
+        };
+
+        button.addEventListener('click', () => {
+            const expanded = button.getAttribute('aria-expanded') !== 'true';
+            button.setAttribute('aria-expanded', String(expanded));
+            text.classList.toggle('is-collapsed', !expanded);
+            button.textContent = expanded ? 'Ringkas' : 'Baca selengkapnya';
+        });
+
+        sync();
+        if ('ResizeObserver' in window) new ResizeObserver(sync).observe(block);
+    });
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('acc-review-filter');
     if (form) ['jenis', 'dari', 'sampai'].forEach((name) => form.querySelector(`[name="${name}"]`)?.addEventListener('change', () => form.requestSubmit()));

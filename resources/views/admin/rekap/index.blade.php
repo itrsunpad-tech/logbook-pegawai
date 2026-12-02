@@ -8,7 +8,8 @@
     .rk-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
     .rk-title { color:#16243a; font-size:20px; font-weight:800; }
     .rk-sub { margin-top:4px; color:#60728b; font-size:13px; }
-    .rk-back { color:#145bd7; font-size:13px; font-weight:700; text-decoration:none; }
+    .rk-back { display:inline-flex; min-height:34px; align-items:center; padding:6px 11px; border:1px solid #145bd7; border-radius:9px; background:#145bd7; color:#fff; font-size:12px; font-weight:700; text-decoration:none; }
+    .rk-back:hover { border-color:#0f4db8; background:#0f4db8; color:#fff; }
     .rk-switch { display:flex; gap:8px; flex-wrap:wrap; }
     .rk-switch a { padding:9px 16px; border:1px solid #d5e1f0; border-radius:10px; background:#fff; color:#40536e; font-size:13px; font-weight:700; text-decoration:none; }
     .rk-switch a.is-active { border-color:#145bd7; background:#145bd7; color:#fff; }

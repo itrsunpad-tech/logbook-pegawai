@@ -34,11 +34,21 @@
         }
 
         .sj-back {
-            color: var(--accent);
-            font-size: 12px;
-            font-weight: 600;
+            display:inline-flex;
+            min-height:34px;
+            align-items:center;
+            gap:6px;
+            padding:6px 11px;
+            border:1px solid var(--border);
+            border-radius:9px;
+            background:#145bd7;
+            border-color:#145bd7;
+            color:#fff;
+            font-size:12px;
+            font-weight:700;
             text-decoration: none;
         }
+        .sj-back:hover { border-color:#0f4db8; background:#0f4db8; color:#fff; }
 
         /* Status bridge */
         .sj-status {
@@ -75,17 +85,24 @@
             gap: 12px;
         }
 
+        .sj-stat-card { display:flex; align-items:center; gap:14px; }
+        .sj-stat-icon { width:50px; height:50px; flex:0 0 50px; display:flex; align-items:center; justify-content:center; border-radius:13px; background:#e8f0fd; color:#2b6cd4; font-size:21px; }
+        .sj-stat-icon--dark { color:#111827; }
+        .sj-stat-content { min-width:0; }
+        .sj-stat-title { color:var(--muted); font-size:12px; font-weight:700; }
+
         .sj-stat-value {
-            margin-top: 8px;
+            margin-top: 3px;
             color: var(--accent);
-            font-size: 28px;
+            font-size: 30px;
+            line-height:1.1;
             font-weight: 700;
         }
 
         .sj-stat-label {
-            margin-top: 2px;
+            margin-top: 3px;
             color: var(--muted);
-            font-size: 11px;
+            font-size: 12px;
         }
 
         /* Daftar tap */
@@ -204,10 +221,11 @@
         .sj-table-name { font-weight:700; }
         .sj-table-meta { display:block; margin-top:2px; color:var(--muted); font-size:10px; }
         .sj-status-pill { display:inline-flex; align-items:center; min-height:23px; padding:3px 9px; border-radius:999px; background:#f1f5f9; color:#52647e; font-size:10px; font-weight:700; white-space:nowrap; }
-        .sj-status-pill--in { background:#e7f7ee; color:#168044; }
+        .sj-status-pill--in { background:#eaf2ff; color:#2457a6; }
         .sj-status-pill--out { background:#e9eef5; color:#64748b; }
         .sj-status-pill--locked { background:#fff1f2; color:#b4232e; }
         .sj-status-pill--open { background:#f0fdf4; color:#15803d; }
+        .sj-status-pill--submitted { background:#e7f7ee; color:#168044; }
         .sj-table-action { text-align:center !important; }
         .sj-table th:nth-child(9),.sj-table td:nth-child(9) { width:142px; }
         #sj-page-size { width:74px; min-width:74px; height:32px; padding:0 7px; font-size:11px; }
@@ -227,8 +245,8 @@
         .sj-chip--unlocked { border-color:#bbf7d0; background:#f0fdf4; color:#15803d; }
         .sj-action-button { display:inline-flex; align-items:center; justify-content:center; min-height:26px; padding:4px 9px; border:1px solid var(--accent-border); border-radius:7px; background:#fff; color:var(--accent); font-size:10px; font-weight:700; white-space:nowrap; cursor:pointer; }
         .sj-action-button:hover { background:#f8fafc; border-color:var(--accent); }
-        .sj-action-button--reset { border-color:#cbd5e1; background:#fff; color:#475569; }
-        .sj-action-button--reset:hover { border-color:#cbd5e1; background:#f1f5f9; color:#475569; }
+        .sj-action-button--reset { border-color:#111827; background:transparent; color:#111827; }
+        .sj-action-button--reset:hover { border-color:#111827; background:#f1f5f9; color:#111827; }
         .sj-table-actions { display:flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
         .sj-dialog { width:min(420px,calc(100% - 28px)); margin:auto; padding:22px; border:1px solid var(--border); border-radius:16px; color:var(--text-dark); box-shadow:0 24px 70px rgba(15,23,42,.28); }
         .sj-dialog::backdrop { background:rgba(15,23,42,.48); }
@@ -285,16 +303,22 @@
 
         {{-- Ringkasan hari ini --}}
         <div class="sj-stats">
-            <div class="lb-card">
-                <h2 class="lb-card-title"><i class="fa-solid fa-hand-pointer"></i> Tap hari ini</h2>
-                <div class="sj-stat-value" id="sj-total">{{ $hariIni['total'] }}</div>
-                <div class="sj-stat-label">Jumlah semua tap sejak 00:00 WIB</div>
+            <div class="lb-card sj-stat-card">
+                <span class="sj-stat-icon sj-stat-icon--dark"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i></span>
+                <div class="sj-stat-content">
+                    <div class="sj-stat-title">Tap hari ini</div>
+                    <div class="sj-stat-value" id="sj-total">{{ $hariIni['total'] }}</div>
+                    <div class="sj-stat-label">Jumlah semua tap sejak 00:00 WIB</div>
+                </div>
             </div>
 
-            <div class="lb-card">
-                <h2 class="lb-card-title"><i class="fa-solid fa-users"></i> Pegawai hari ini</h2>
-                <div class="sj-stat-value" id="sj-unik">{{ $hariIni['unik'] }}</div>
-                <div class="sj-stat-label">Pegawai berbeda yang sudah tap</div>
+            <div class="lb-card sj-stat-card">
+                <span class="sj-stat-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+                <div class="sj-stat-content">
+                    <div class="sj-stat-title">Pegawai hari ini</div>
+                    <div class="sj-stat-value" id="sj-unik">{{ $hariIni['unik'] }}</div>
+                    <div class="sj-stat-label">Pegawai berbeda yang sudah tap</div>
+                </div>
             </div>
         </div>
 
@@ -397,7 +421,7 @@
   document.getElementById('sj-reset-user-id').value=r.reset_absensi.user_id;
   document.getElementById('sj-reset-date').value=r.reset_absensi.tanggal;
   document.getElementById('sj-reset-name').textContent=r.reset_absensi.nama;
-  document.getElementById('sj-reset-date-label').textContent=dateLabel(r.tanggal);
+  document.getElementById('sj-reset-date-label').textContent=dateLabel(r.reset_absensi.tanggal.split('-').reverse().join('/'));
   document.getElementById('sj-reset-check-in').value=r.reset_absensi.check_in||'';
   document.getElementById('sj-reset-check-out').value=r.reset_absensi.check_out||'';
   resetDialog.showModal();
@@ -405,16 +429,13 @@
  function makeRow(r){
   const tr=document.createElement('tr');tr.dataset.newUntil=String(r.baru_sampai||0);
   tr.append(el('td','',r.tanggal||'—'),el('td','sj-table-time',r.waktu||'—'));
-  const waktuCell=tr.children[1];
-  if(r.waktu_dikoreksi)waktuCell.append(el('small','sj-correction-note','Diubah HC'));
   const nameCell=el('td','sj-table-name');nameCell.append(document.createTextNode(r.nama||'Pegawai belum terdaftar'));
   if(Number(r.baru_sampai||0)>Math.floor(Date.now()/1000))nameCell.append(el('span','sj-new-badge','Baru'));
   tr.append(nameCell,el('td','',r.unit||'—'),el('td','',r.fingerprint_id||'—'),el('td','',r.verifikasi||'—'));
   const status=el('td');status.append(el('span','sj-status-pill'+(r.absensi==='Masuk'?' sj-status-pill--in':(r.absensi==='Pulang'?' sj-status-pill--out':'')),r.absensi||'—'));tr.append(status);
   const log=el('td');
   if(r.logbook_terkunci)log.append(el('span','sj-status-pill sj-status-pill--locked','Terkunci · Tingkat '+r.tingkat_terlambat));
-  else if(r.akses_logbook_dibuka)log.append(el('span','sj-status-pill sj-status-pill--open','Akses dibuka'));
-  else if(r.logbook_status==='Sudah dikirim')log.append(el('span','sj-status-pill','Sudah dikirim'));
+  else if(r.logbook_status==='Sudah dikirim')log.append(el('span','sj-status-pill sj-status-pill--submitted','Sudah dikirim'));
   else log.textContent='—';
   tr.append(log);
   const action=el('td','sj-table-action'),actions=el('div','sj-table-actions');

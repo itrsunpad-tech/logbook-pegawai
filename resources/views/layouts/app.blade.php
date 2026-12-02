@@ -486,13 +486,6 @@
             text-transform: uppercase;
         }
 
-        .lb-card-title::after {
-            content: "";
-            height: 1px;
-            flex: 1;
-            background: var(--border);
-        }
-
         .lb-card-title i {
             color: var(--accent);
         }
@@ -1598,7 +1591,7 @@
                 >
 
                 <span class="brand-text">
-                    <span class="brand-name">Logbook System</span>
+                    <span class="brand-name">Logbook Pegawai</span>
 
                     <span class="brand-status">
                         <span id="network-status-dot" class="brand-status-dot ping-good"></span>
@@ -1946,6 +1939,45 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 @stack('scripts')
+
+@if (request()->routeIs('admin.logbook.index', 'admin.rekap.index', 'admin.sidik-jari.index', 'admin.kepegawaian.index'))
+<script>
+    (() => {
+        const dashboardUrl = @json(route('admin.dashboard'));
+        const featureTabName = 'logbook-admin-dashboard-feature';
+        const isDashboardFeatureTab = window.name === featureTabName;
+        const returnToDashboard = () => {
+            if (!isDashboardFeatureTab) {
+                window.location.assign(dashboardUrl);
+                return;
+            }
+
+            window.close();
+            window.setTimeout(() => {
+                if (!window.closed) window.location.replace(dashboardUrl);
+            }, 150);
+        };
+
+        document.querySelectorAll('a[href]').forEach((link) => {
+            if (link.href !== new URL(dashboardUrl, window.location.href).href) return;
+            link.addEventListener('click', (event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                returnToDashboard();
+            });
+        });
+
+        // Back browser pada tab fitur menutup tab tersebut agar tab dashboard asal aktif kembali.
+        if (!window.history.state?.dashboardReturnSentinel) {
+            window.history.pushState({ dashboardReturnSentinel: true }, '', window.location.href);
+        }
+
+        window.addEventListener('popstate', () => {
+            returnToDashboard();
+        }, { once: true });
+    })();
+</script>
+@endif
 
 </body>
 </html>

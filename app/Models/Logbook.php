@@ -52,6 +52,8 @@ class Logbook extends Model
         'is_izin_sakit',
         'cuti_selesai',
         'bukti_path',
+        'bukti_nama_asli',
+        'bukti_ukuran',
         'harian_unik',
     ];
 

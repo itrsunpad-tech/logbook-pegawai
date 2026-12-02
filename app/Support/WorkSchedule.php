@@ -13,11 +13,12 @@ class WorkSchedule
     /**
      * Pasangkan checkout mesin yang terjadi dini hari ke check-in sebelumnya.
      */
-    public static function kelompokkanTapPerHari(Collection $logs): Collection
+    public static function kelompokkanTapPerHari(Collection $logs, ?User $user = null): Collection
     {
         $perHari = $logs
             ->sortBy(fn ($log) => $log->punched_at->timestamp)
             ->groupBy(fn ($log) => $log->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->toDateString());
+        $jadwalPegawai = $user ? self::jadwalKerja($user) : collect();
 
         foreach ($perHari as $tanggal => $tapHariIni) {
             $tanggalSebelumnya = Carbon::parse($tanggal, FingerprintLog::TZ_TAMPIL)->subDay()->toDateString();
@@ -29,17 +30,22 @@ class WorkSchedule
 
             $tapAttendanceSebelumnya = $tapHariSebelumnya->filter(fn ($log) => in_array((int) $log->punch_state, [0, 1], true));
 
-            // Status mesin pada tap sebelumnya mungkin terbalik. Satu tap pada
-            // tanggal kerja tetap dapat menjadi check-in; jangan anggap status
-            // Pulang-nya sudah menutup pasangan sebelum tap dini hari diperiksa.
-            if ($tapAttendanceSebelumnya->count() !== 1) {
+            if ($tapAttendanceSebelumnya->isEmpty()) {
                 continue;
             }
-            $tapSebelumnya = $tapAttendanceSebelumnya->first();
+
+            $pemetaanSebelumnya = $user ? self::petakanCheckInCheckOut($user, $tapAttendanceSebelumnya, null, $jadwalPegawai) : null;
+            $jadwalSebelumnya = $pemetaanSebelumnya['shift'] ?? null;
+            $jadwalLintasHari = $jadwalSebelumnya?->jam_mulai && $jadwalSebelumnya?->jam_selesai
+                && self::menit($jadwalSebelumnya->jam_selesai) <= self::menit($jadwalSebelumnya->jam_mulai);
+
+            $mulaiShift = $jadwalLintasHari ? self::menit($jadwalSebelumnya->jam_mulai) : null;
+            $selesaiShift = $jadwalLintasHari ? self::menit($jadwalSebelumnya->jam_selesai) + 1440 : null;
+            $batasCheckout = $selesaiShift === null ? null : $selesaiShift + (int) config('work_schedules.toleransi_menit', 60);
+            $tapSebelumnyaTerakhir = $tapAttendanceSebelumnya->last();
 
             foreach ($tapHariIni->filter(fn ($log) =>
                 (int) $log->punch_state === 1
-                && $log->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->hour < 5
             ) as $tapDiniHari) {
                 $tapAttendanceHariIniLebihDulu = $tapHariIni->contains(fn ($log) =>
                     in_array((int) $log->punch_state, [0, 1], true) && $log->punched_at->lt($tapDiniHari->punched_at)
@@ -49,8 +55,18 @@ class WorkSchedule
                     continue;
                 }
 
-                $jedaDetik = $tapSebelumnya->punched_at->diffInSeconds($tapDiniHari->punched_at, false);
-                if ($jedaDetik < 0 || $jedaDetik > 24 * 60 * 60) {
+                $waktuLokal = $tapDiniHari->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL);
+                $menitTap = 1440 + ($waktuLokal->hour * 60) + $waktuLokal->minute;
+                $jarakDetik = $tapSebelumnyaTerakhir->punched_at->diffInSeconds($tapDiniHari->punched_at, false);
+                $checkoutDiniHari = $waktuLokal->hour < 5
+                    && $jarakDetik >= 0
+                    && $jarakDetik <= 24 * 60 * 60;
+                $checkoutSetelahSubuh = $jadwalLintasHari
+                    && ($pemetaanSebelumnya['masuk'] ?? null)
+                    && $menitTap >= $mulaiShift
+                    && $menitTap <= $batasCheckout;
+
+                if (! $checkoutDiniHari && ! $checkoutSetelahSubuh) {
                     continue;
                 }
 
@@ -70,7 +86,7 @@ class WorkSchedule
         return $perHari->map(fn (Collection $tap) => $tap->sortBy(fn ($log) => $log->punched_at->timestamp)->values());
     }
 
-    /** Petakan status mesin; koreksi hanya jika tap masuk ke rentang lawan pada jadwal user. */
+    /** Petakan check-in/check-out persis menurut punch_state dari mesin. */
     public static function petakanCheckInCheckOut(?User $user, Collection $logs, ?Shift $shiftTersimpan = null, ?Collection $jadwalPegawai = null): array
     {
         $taps = $logs
@@ -82,18 +98,14 @@ class WorkSchedule
             return ['masuk' => null, 'pulang' => null, 'shift' => null];
         }
 
-        // Tap pertama menjadi acuan jadwal harian walaupun pilihan status mesin terbalik.
-        $tapAcuanMasuk = $taps->first();
-        $shift = self::shiftUntukWaktuTap($user, $tapAcuanMasuk->punched_at, $shiftTersimpan, $jadwalPegawai)
-            ?? self::jadwalDariTap($user, $taps, $shiftTersimpan, $jadwalPegawai);
-        $tapMasuk = null;
-        $tapPulang = null;
-        foreach ($taps as $tap) {
-            $roleMenurutJadwal = self::peranTapMenurutJadwal($tap->punched_at, $shift);
-            $isCheckIn = $roleMenurutJadwal ?? ((int) $tap->punch_state === 0);
-            if ($isCheckIn && ! $tapMasuk) $tapMasuk = $tap;
-            if (! $isCheckIn) $tapPulang = $tap;
-        }
+        // Jam tap menentukan jadwal kerja, tetapi tidak pernah mengubah
+        // status Masuk/Pulang yang dicatat mesin.
+        $tapMasuk = $taps->first(fn ($tap) => (int) $tap->punch_state === 0);
+        $tapPulang = $taps->filter(fn ($tap) => (int) $tap->punch_state === 1)->last();
+        $shift = $tapMasuk
+            ? (self::shiftUntukWaktuTap($user, $tapMasuk->punched_at, $shiftTersimpan, $jadwalPegawai)
+                ?? self::jadwalDariTap($user, $taps, $shiftTersimpan, $jadwalPegawai))
+            : self::jadwalDariTap($user, $taps, $shiftTersimpan, $jadwalPegawai);
 
         return [
             'masuk' => $tapMasuk,
@@ -146,44 +158,6 @@ class WorkSchedule
         }
 
         return self::cocokkanDariTap($user, $waktu, $jadwal);
-    }
-
-    /** Null berarti status mesin dipertahankan karena tap di luar rentang jadwal yang jelas. */
-    private static function peranTapMenurutJadwal(Carbon $waktuTap, ?Shift $shift): ?bool
-    {
-        if (! $shift?->jam_mulai || ! $shift?->jam_selesai) return null;
-
-        $waktu = $waktuTap->copy()->setTimezone(FingerprintLog::TZ_TAMPIL);
-        $menitTap = ($waktu->hour * 60) + $waktu->minute;
-        $mulai = self::menit($shift->jam_mulai);
-        $selesai = self::menit($shift->jam_selesai);
-        if ($selesai <= $mulai) $selesai += 1440;
-        $durasi = $selesai - $mulai;
-        $elapsed = ($menitTap - $mulai + 1440) % 1440;
-        $toleransi = (int) config('work_schedules.toleransi_menit', 60);
-
-        // Tap pada toleransi sebelum jadwal selalu merupakan rentang check-in.
-        $lebihAwal = ($mulai - $menitTap + 1440) % 1440;
-        if ($lebihAwal > 0 && $lebihAwal <= $toleransi) return true;
-
-        if ($elapsed <= ($durasi / 2)) {
-            return true;
-        }
-
-        if ($elapsed <= $durasi + $toleransi) {
-            return false;
-        }
-
-        // Pegawai yang pulang jauh setelah jadwal selesai tetap melakukan
-        // checkout. Status mesin kadang tertukar; batas toleransi dipakai
-        // untuk keterlambatan sebelum masuk, bukan untuk membuang tap pulang.
-        // Tap dini hari juga dapat menjadi checkout shift tanggal sebelumnya
-        // (setelah dikelompokkan oleh kelompokkanTapPerHari()).
-        if ($selesai <= 1440 && ($menitTap >= $selesai || $waktu->hour < 5)) {
-            return false;
-        }
-
-        return null;
     }
 
     /** Jenis Jam Kerja pegawai yang valid; null jika belum diatur HC. */
@@ -391,7 +365,7 @@ class WorkSchedule
         })->first();
     }
 
-    /** Hitung menit terlambat dari jam mulai shift; hasil dibulatkan ke atas per menit. */
+    /** Hitung menit terlambat dari jam mulai shift; detik tap diabaikan agar cocok dengan tampilan HH:mm. */
     public static function menitTerlambat(?Carbon $waktuMasuk, ?Shift $shift): int
     {
         if (! $waktuMasuk || ! $shift?->jam_mulai || ! $shift?->jam_selesai) return 0;
@@ -399,12 +373,14 @@ class WorkSchedule
         $waktu = $waktuMasuk->copy()->setTimezone(FingerprintLog::TZ_TAMPIL);
         $mulai = self::menit($shift->jam_mulai) * 60;
         $selesai = self::menit($shift->jam_selesai) * 60;
-        $aktual = ($waktu->hour * 3600) + ($waktu->minute * 60) + $waktu->second;
-        if ($selesai <= $mulai && $aktual < $selesai) $aktual += 86400;
+        $aktual = ($waktu->hour * 60) + $waktu->minute;
+        $mulaiMenit = intdiv($mulai, 60);
+        $selesaiMenit = intdiv($selesai, 60);
+        if ($selesaiMenit <= $mulaiMenit && $aktual < $selesaiMenit) $aktual += 1440;
 
-        $selisihDetik = $aktual - $mulai;
+        $selisihMenit = $aktual - $mulaiMenit;
 
-        return $selisihDetik > 0 ? (int) ceil($selisihDetik / 60) : 0;
+        return max(0, $selisihMenit);
     }
 
     /** Tingkat keterlambatan menurut ambang yang diberikan HC. */

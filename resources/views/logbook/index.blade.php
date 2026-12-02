@@ -6,14 +6,32 @@
 
 @push('styles')
 <style>
-    .lb-dinas-toggle { display: flex; align-items: center; gap: 9px; color: var(--text); font-size: 13px; font-weight: 600; }
-    .lb-dinas-toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
-    .lb-dinas-options { display: flex; flex-wrap: wrap; gap: 12px 22px; }
+    .lb-dinas-toggle { position:relative; display:flex; min-width:0; min-height:40px; align-items:center; justify-content:center; padding:7px 10px; border:1px solid #c8d7ed; border-radius:10px; background:#f6f8fb; color:#34445c; font-size:12px; font-weight:700; text-align:center; cursor:pointer; transition:border-color .16s ease,background .16s ease,color .16s ease,box-shadow .16s ease; }
+    .lb-dinas-toggle input { position:absolute; width:1px; height:1px; opacity:0; }
+    .lb-dinas-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .lb-dinas-toggle:has(input:checked) { border-color:#105bd7; background:#105bd7; color:#fff; box-shadow:0 2px 6px rgba(16,91,215,.16); }
+    .lb-dinas-toggle:hover:not(:has(input:disabled)) { border-color:#8bb3f5; background:#edf4ff; color:#145bd7; }
+    .lb-dinas-toggle:has(input:checked):hover { border-color:#084bbd; background:#084bbd; color:#fff; }
+    .lb-dinas-toggle:focus-within { outline:none; }
+    .lb-dinas-toggle:has(input:focus-visible) { outline:2px solid #78a8ff; outline-offset:2px; }
+    .lb-dinas-toggle:has(input:disabled) { cursor:not-allowed; opacity:.55; }
     .lb-cuti-range-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .lb-cuti-range-fields label { display: grid; gap: 6px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
     .lb-dot--cuti { background: #ef4444; }
     .lb-main-tabs { display:flex; gap:9px; margin:0 0 16px; padding:3px; }
-    .lb-main-hint { margin:-7px 4px 14px; color:var(--muted); font-size:12px; font-weight:500; text-align:center; }
+    .lb-main-hint { width:100%; max-width:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:flex-start; gap:9px; margin:0 auto 18px; padding:10px 13px; border:1px solid #cbdcff; border-radius:12px; background:#f8fafc; color:#145bd7; font-size:13px; font-weight:500; line-height:1.5; text-align:left; }
+    .lb-main-hint[hidden] { display:none; }
+    .lb-main-hint > i { flex:0 0 auto; color:#145bd7; font-size:15px; }
+    #kalender-utama { display:grid; gap:12px; }
+    #kalender-utama[hidden] { display:none !important; }
+    .lb-calendar-nav-card { padding:8px 10px; }
+    .lb-calendar-nav-card .lb-cal-nav { grid-template-columns:44px minmax(0,1fr) 44px; gap:10px; margin-top:0; padding:0; }
+    .lb-calendar-nav-card .lb-cal-btn { width:44px; height:44px; border:0; border-radius:13px; background:#f1f5f9; color:#334155; font-size:13px; }
+    .lb-calendar-nav-copy { display:grid; gap:2px; text-align:center; }
+    .lb-calendar-nav-label { color:#475569; font-size:12px; font-weight:700; }
+    .lb-calendar-nav-card .lb-cal-title { color:#17233c; font-size:14px; line-height:1.3; }
+    .lb-cal-nav .lb-cal-btn { width:36px; height:36px; border-radius:10px; background:#f1f5f9; color:#475569; }
+    .lb-cal-nav .lb-cal-title { font-size:14px; }
     .lb-main-tab { flex:1; min-height:44px; display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid #cbd8eb; border-radius:11px; background:linear-gradient(180deg,#fff,#f5f8fd); color:#34445c; font-size:13px; font-weight:700; cursor:pointer; transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,background .16s ease; }
     .lb-main-tab:hover { transform:translateY(-1px); border-color:#7ca9f3; box-shadow:0 5px 12px rgba(29,78,160,.1); }
     .lb-main-tab.is-active { border-color:#145bd7; background:linear-gradient(135deg,#1764e8,#084bbd); color:#fff; box-shadow:0 5px 14px rgba(20,91,215,.22); }
@@ -32,8 +50,8 @@
     .lb-monitor-table tbody tr:hover { background:#f8faff; }
     .lb-monitor-status { color:#34445c; font-weight:600; }
     .lb-monitor-status span { display:inline-flex; align-items:center; min-height:21px; padding:2px 8px; border-radius:999px; background:#eef2f7; color:#52647e; font-size:10px; font-weight:600; line-height:1.2; white-space:nowrap; }
-    .lb-monitor-status[data-tingkat="1"] span { background:#fff7df; color:#9a6700; }
-    .lb-monitor-status[data-tingkat="2"] span { background:#fff0df; color:#a94d00; }
+    .lb-monitor-status[data-tingkat="1"] span { background:#eaf2ff; color:#2457a6; }
+    .lb-monitor-status[data-tingkat="2"] span { background:#fff7df; color:#9a6700; }
     .lb-monitor-status[data-tingkat="3"] span { background:#fee2e2; color:#b91c1c; }
     .lb-monitor-status[data-status="Tepat waktu"] span { background:#e2f3e9; color:#137344; }
     .lb-monitor-status[data-status="Tidak tercatat"] span { background:#e9edf3; color:#52647e; }
@@ -76,9 +94,20 @@
     .lb-late-banner-message { max-width:420px; margin:0; color:#17233c; font-size:clamp(13px,1.8vw,16px); font-weight:600; line-height:1.5; }
     .lb-late-banner-confirm { min-width:180px; min-height:40px; margin-top:18px; padding:8px 20px; border:0; border-radius:10px; background:#dc2626; color:#fff; font-size:13px; font-weight:800; cursor:pointer; }
     .lb-late-banner-confirm:hover { background:#b91c1c; }
-    .lb-lock-status { display:flex; align-items:flex-start; gap:8px; margin-top:11px; padding:9px 11px; border:1px solid #e2e8f0; border-radius:9px; background:#f8fafc; color:#475569; font-size:11px; font-weight:600; line-height:1.45; }
-    .lb-lock-status[hidden] { display:none; }
-    .lb-lock-status i { margin-top:1px; color:#b91c1c; }
+    .lb-locked-notice { display:flex; align-items:flex-start; gap:13px; margin:14px 0 18px; padding:15px 17px; border:1px solid #fecaca; border-radius:12px; background:#fff3f2; color:#7f1d1d; }
+    .lb-locked-notice[hidden] { display:none; }
+    .lb-locked-notice > i { flex:0 0 auto; margin-top:2px; color:#b91c1c; font-size:18px; }
+    .lb-locked-notice-title { display:block; margin-bottom:3px; color:#b91c1c; font-size:14px; font-weight:800; }
+    .lb-locked-notice-copy { margin:0; color:#7f4444; font-size:12px; line-height:1.55; }
+    .lb-locked-notice-copy br { display:block; content:""; margin-top:2px; }
+    .lb-locked-notice--filled { margin-top:10px; border-color:#bbf7d0; background:#f0fdf4; color:#166534; }
+    .lb-locked-notice--filled > i,
+    .lb-locked-notice--filled .lb-locked-notice-title { color:#15803d; }
+    .lb-locked-notice--filled .lb-locked-notice-copy { color:#3f6f50; }
+    #harian-form .lb-declaration,
+    .lb-form[data-jenis-panel="lembur"] .lb-declaration,
+    .lb-form[data-jenis-panel="oncall"] .lb-declaration { border-top:0; }
+    @media(max-width:460px) { .lb-dinas-toggle { min-height:34px; padding:5px 4px; font-size:11px; } }
     @keyframes lb-late-banner-in { from { opacity:0; transform:translate(-50%,calc(-50% - 8px)); } to { opacity:1; transform:translate(-50%,-50%); } }
     @media(max-width:600px) { .lb-late-banner { padding:24px 20px 20px; border-radius:18px; } .lb-late-banner-confirm { width:100%; } }
     .lb-monitor-input-data { display:none; }
@@ -367,7 +396,8 @@
     .rw-meta {
         padding: 12px 14px;
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: start;
         gap: 12px;
         border: 1px solid var(--border);
         border-radius: 10px;
@@ -379,16 +409,41 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 6px;
+        gap: 7px;
     }
 
-    .rw-meta-label,
-    .rw-section-title {
+    #rw-meta-jenis {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 4px;
+        line-height: 1.25;
+    }
+
+    #rw-meta-jenis .riwayat-item-type,
+    #rw-meta-jenis .rw-dinas-badge {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    #rw-meta-jenis .riwayat-item-type { min-height:18px; padding:0 5px; font-size:9px; }
+    #rw-meta-jenis .rw-dinas-badge { padding:2px 5px; font-size:9px; }
+
+    .rw-meta-label {
         color: var(--muted-light);
         font-size: 11px;
         font-weight: 700;
         letter-spacing: 0.45px;
         text-transform: uppercase;
+    }
+
+    .rw-section-title {
+        color: var(--muted-light);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: normal;
+        text-transform: none;
     }
 
     .rw-meta-value {
@@ -399,7 +454,7 @@
     }
 
     .rw-dinas-badge {
-        margin-left: 5px;
+        margin-left: 0;
         padding: 3px 8px;
         display: inline-flex;
         align-items: center;
@@ -412,20 +467,30 @@
         vertical-align: middle;
     }
 
+    .rw-proof-attachment { width:100%; max-width:380px; display:grid; gap:4px; }
     .rw-proof-link {
-        min-height: 32px;
-        padding: 0 10px;
-        display: inline-flex;
+        min-width: 0;
+        min-height: 48px;
+        padding: 6px 9px;
+        display: flex;
         align-items: center;
-        gap: 6px;
-        border: 1px solid var(--accent-soft-border);
-        border-radius: 9px;
-        background: var(--accent-soft);
-        color: var(--accent);
-        font-size: 11px;
-        font-weight: 700;
+        gap: 9px;
+        border: 1px solid #d9e5f5;
+        border-radius: 11px;
+        background: #f8faff;
+        color: var(--text-dark);
+        text-decoration: none;
     }
-    .rw-proof-link:hover { border-color: var(--accent-border); background: #dceaff; }
+    .rw-proof-file-type { display:block; margin:0 0 3px 3px; color:var(--muted-light); font-size:9px; font-weight:700; line-height:1; }
+    .rw-proof-file { min-width:0; display:flex; align-items:center; gap:9px; }
+    .rw-proof-icon { width:32px; height:32px; flex:0 0 32px; display:flex; align-items:center; justify-content:center; border-radius:9px; background:#e8f0fd; color:#2b6cd4; font-size:14px; }
+    .rw-proof-icon--pdf { background:#fff0f0; color:#dc2626; }
+    .rw-proof-icon--image { background:#e8f7fa; color:#16849a; }
+    .rw-proof-copy { min-width:0; display:flex; flex-direction:column; gap:2px; }
+    .rw-proof-name { overflow:hidden; color:var(--text-dark); font-size:11px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+    .rw-proof-size { color:var(--muted-light); font-size:9px; font-weight:600; }
+    .rw-proof-link:hover { border-color: var(--accent-border); background: #f1f6ff; text-decoration:none; }
+    .rw-proof-link:focus-visible { outline:2px solid #78a8ff; outline-offset:2px; }
 
     .rw-status {
         min-height: 22px;
@@ -522,8 +587,10 @@
     .rw-foot {
         padding: 12px 18px;
         display: flex;
+        align-items: center;
         justify-content: flex-end;
-        border-top: 1px solid var(--border);
+        gap: 8px;
+        border-top: 0;
     }
 
     .rw-foot-btn {
@@ -541,7 +608,12 @@
         background: var(--surface);
     }
 
+    .rw-foot-btn--primary { border-color:#145bd7; background:#145bd7; color:#fff; }
+    .rw-foot-btn--primary:hover { border-color:#084bbd; background:#084bbd; color:#fff; }
+
     @media (max-width: 700px) {
+        .rw-meta { grid-template-columns: 1fr; gap: 10px; }
+
         .rw-modal {
             padding: 10px;
             align-items: flex-end;
@@ -588,7 +660,7 @@
             <button type="button" class="lb-main-tab" data-main-tab="input"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i> Input Baru</button>
             <button type="button" class="lb-main-tab" data-main-tab="monitoring"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Monitoring Harian Absensi</button>
         </div>
-        <p class="lb-main-hint" id="logbook-main-hint">Pilih Input Baru untuk mengisi logbook, atau Monitoring untuk melihat catatan absensi.</p>
+        <p class="lb-main-hint" id="logbook-main-hint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Pilih <strong>Input Baru</strong> untuk mengisi logbook, atau <strong>Monitoring Harian Absensi</strong> untuk melihat catatan absensi.</span></p>
         <div id="logbook-input-view" hidden>
 
         {{-- Pilih jenis logbook --}}
@@ -636,8 +708,16 @@
                 Logbook Harian
             </h2>
 
+            <div class="lb-locked-notice" id="harian-locked-notice" role="status" hidden>
+                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                <div>
+                    <strong class="lb-locked-notice-title">Logbook harian terkunci</strong>
+                    <p class="lb-locked-notice-copy"><span id="harian-locked-reason"></span><br>Dinas Luar, Izin/Sakit, dan Cuti tetap dapat diisi tanpa fingerprint.<br>Untuk membuka kunci logbook harian, silakan hubungi HC.</p>
+                </div>
+            </div>
+
             <div class="lb-field" id="harian-tanggal-field">
-                    <label class="lb-label">Tanggal <span class="lb-required">*</span></label>
+                    <label class="lb-label">Tanggal @unless($autoFingerprint)<span class="lb-required">*</span>@endunless</label>
                 <input
                     type="date"
                     name="tanggal"
@@ -667,8 +747,8 @@
                 @error('cuti_selesai') <div class="lb-alert lb-alert--error" role="alert">{{ $message }}</div> @enderror
             </div>
 
-            <div class="lb-field">
-                <label class="lb-label" id="harian-shift-label" for="{{ $autoFingerprint && $shifts->isNotEmpty() ? 'harian-shift-display' : 'harian-shift-select' }}">Shift / Jadwal <span class="lb-required">*</span></label>
+            <div class="lb-field" id="harian-shift-field">
+                <label class="lb-label" id="harian-shift-label" for="{{ $autoFingerprint && $shifts->isNotEmpty() ? 'harian-shift-display' : 'harian-shift-select' }}">Shift / Jadwal @unless($autoFingerprint)<span class="lb-required">*</span>@endunless</label>
                 @if ($autoFingerprint && $shifts->isNotEmpty())
                     <input type="text" id="harian-shift-display" class="lb-select" readonly
                            placeholder="Menunggu fingerprint" aria-describedby="harian-shift-help" aria-required="true">
@@ -712,7 +792,16 @@
                 @endif
             </div>
 
+            <div class="lb-locked-notice lb-locked-notice--filled" id="harian-filled-notice" role="status" hidden>
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                <div>
+                    <strong class="lb-locked-notice-title" id="harian-filled-title">Logbook harian sudah diisi</strong>
+                    <p class="lb-locked-notice-copy" id="harian-filled-copy">Logbook pada tanggal ini sudah tersimpan. Pengisian ulang tidak tersedia.</p>
+                </div>
+            </div>
+
             <div class="lb-field" id="harian-dl-box">
+                <div class="lb-label" id="harian-type-label">Jenis Keterangan</div>
                 <div class="lb-dinas-options">
                 <label class="lb-dinas-toggle">
                     <input type="checkbox" id="harian-is-dinas-luar" name="is_dinas_luar" value="1"
@@ -727,10 +816,6 @@
                     <input type="checkbox" id="harian-is-cuti" name="is_cuti" value="1" @checked($o('harian', 'is_cuti'))>
                     <span>Cuti</span>
                 </label>
-                </div>
-                <div class="lb-lock-status" id="harian-lock-status" role="status" hidden>
-                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
-                    <span id="harian-lock-status-text"></span>
                 </div>
                 @error('is_dinas_luar')
                     <div class="lb-alert lb-alert--error" role="alert">{{ $message }}</div>
@@ -1010,7 +1095,7 @@
                     <thead><tr><th>No.</th><th>Tanggal</th><th>Jenis Absensi</th><th>Waktu Check In</th><th>Waktu Check Out</th><th>Status keterlambatan</th></tr></thead>
                     <tbody>
                     @forelse ($monitoringAbsensi as $absensi)
-                        <tr data-absensi-row data-tanggal="{{ $absensi['tanggal'] }}" data-status="{{ $absensi['status_filter'] }}" data-tingkat="{{ $absensi['tingkat_terlambat'] ?? '' }}" data-menit-terlambat="{{ $absensi['menit_terlambat'] }}" data-kerja-menit="{{ $absensi['kerja_menit'] }}" data-lembur-menit="{{ $absensi['lembur_menit'] }}">
+                        <tr data-absensi-row data-tanggal="{{ $absensi['tanggal'] }}" data-status="{{ $absensi['status_filter'] }}" data-check-in="{{ $absensi['check_in'] ?? '' }}" data-tingkat="{{ $absensi['tingkat_terlambat'] ?? '' }}" data-menit-terlambat="{{ $absensi['menit_terlambat'] }}" data-kerja-menit="{{ $absensi['kerja_menit'] }}" data-lembur-menit="{{ $absensi['lembur_menit'] }}">
                             <td data-row-number></td>
                             <td>{{ \Carbon\Carbon::parse($absensi['tanggal'])->locale('id')->translatedFormat('d F Y') }}</td>
                             <td>{{ $absensi['metode'] }}</td>
@@ -1032,32 +1117,32 @@
 
     {{-- Kalender pengisian --}}
     <div id="kalender-utama">
-        <div class="lb-card">
-            <h2 class="lb-card-title">
-                <i class="fa-solid fa-calendar-days"></i>
-                Kalender Pengisian
-            </h2>
-
+        <div class="lb-card lb-calendar-nav-card">
             <div class="lb-cal-nav">
                 <button id="kal-prev" type="button" class="lb-cal-btn" aria-label="Bulan sebelumnya">
                     <i class="fa-solid fa-chevron-left"></i>
                 </button>
 
-                <span id="kal-judul" class="lb-cal-title"></span>
+                <div class="lb-calendar-nav-copy">
+                    <span class="lb-calendar-nav-label">Kalender Pengisian</span>
+                    <span id="kal-judul" class="lb-cal-title"></span>
+                </div>
 
                 <button id="kal-next" type="button" class="lb-cal-btn" aria-label="Bulan berikutnya">
                     <i class="fa-solid fa-chevron-right"></i>
                 </button>
             </div>
+        </div>
 
+        <div class="lb-card lb-calendar-body">
             <div class="lb-cal-head">
-                <span>Min</span>
                 <span>Sen</span>
                 <span>Sel</span>
                 <span>Rab</span>
                 <span>Kam</span>
                 <span>Jum</span>
                 <span>Sab</span>
+                <span>Min</span>
             </div>
 
             <div id="kal-grid" class="lb-cal-grid"></div>
@@ -1174,19 +1259,24 @@
 
             <div id="rw-bukti-wrap" class="rw-section is-hidden">
                 <h4 class="rw-section-title">
-                    <i class="fa-solid fa-paperclip"></i>
                     Bukti Pendukung
                 </h4>
-                <a id="rw-bukti-link" class="rw-proof-link" target="_blank" rel="noopener">
-                    <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
-                    <span id="rw-bukti-label">Lihat bukti pendukung</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                </a>
+                <div class="rw-proof-attachment">
+                    <span class="rw-proof-file-type" id="rw-bukti-type">FILE</span>
+                    <a id="rw-bukti-link" class="rw-proof-link" target="_blank" rel="noopener">
+                        <span class="rw-proof-file">
+                            <span id="rw-bukti-icon" class="rw-proof-icon" aria-hidden="true"><i class="fa-solid fa-file-lines"></i></span>
+                            <span class="rw-proof-copy">
+                                <strong id="rw-bukti-label" class="rw-proof-name">Nama file</strong>
+                                <small id="rw-bukti-size" class="rw-proof-size"></small>
+                            </span>
+                        </span>
+                    </a>
+                </div>
             </div>
 
             <div id="rw-keterangan-wrap" class="rw-section">
                 <h4 class="rw-section-title">
-                    <i class="fa-solid fa-comment-dots"></i>
                     <span id="rw-keterangan-label">Keterangan HC</span>
                 </h4>
                 <div id="rw-keterangan" class="rw-text"></div>
@@ -1194,7 +1284,6 @@
 
             <div id="rw-banding-history-wrap" class="rw-section is-hidden">
                 <h4 class="rw-section-title">
-                    <i class="fa-solid fa-scale-balanced"></i>
                     Keterangan Banding
                 </h4>
                 <div id="rw-banding-history" class="rw-text"></div>
@@ -1204,7 +1293,6 @@
                 @csrf
                 @method('PATCH')
                 <label for="rw-banding-textarea" class="rw-section-title">
-                    <i class="fa-solid fa-pen-to-square"></i>
                     Ajukan Banding
                 </label>
                 <textarea
@@ -1221,12 +1309,12 @@
                     <small class="rw-banding-error">{{ $message }}</small>
                 @enderror
                 <input type="hidden" name="logbook_id" value="{{ old('logbook_id') }}">
-                <button type="submit" class="lb-submit-button">Kirim Banding</button>
             </form>
 
         </div>
 
         <div class="rw-foot">
+            <button type="submit" id="rw-banding-submit" form="rw-banding-form" class="rw-foot-btn rw-foot-btn--primary is-hidden">Kirim Banding</button>
             <button type="button" id="rw-modal-selesai" class="rw-foot-btn">Tutup</button>
         </div>
 
@@ -1466,7 +1554,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 popover.append(dayGrid);
 
                 const cutiLegend = el('div', 'lb-date-legend');
-                cutiLegend.append(el('span', 'lb-date-legend-dot'), el('span', '', 'Titik merah = cuti · pilih tanggal untuk melihat status'));
+                cutiLegend.append(el('span', 'lb-date-legend-dot'), el('span', '', 'Cuti'));
                 popover.append(cutiLegend);
 
                 const foot = el('div', 'lb-date-foot');
@@ -1578,7 +1666,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const rwBuktiWrap = qs('#rw-bukti-wrap');
     const rwBuktiLink = qs('#rw-bukti-link');
     const rwBuktiLabel = qs('#rw-bukti-label');
+    const rwBuktiType = qs('#rw-bukti-type');
+    const rwBuktiSize = qs('#rw-bukti-size');
+    const rwBuktiIcon = qs('#rw-bukti-icon');
     const rwBandingForm = qs('#rw-banding-form');
+    const rwBandingSubmit = qs('#rw-banding-submit');
     const rwBandingTextarea = qs('#rw-banding-textarea');
     const rwBandingHistoryWrap = qs('#rw-banding-history-wrap');
     const rwBandingHistory = qs('#rw-banding-history');
@@ -1656,6 +1748,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function formatBuktiSize(bytes) {
+        if (bytes === null || bytes === undefined || bytes === '') return '';
+        const size = Number(bytes);
+        if (!Number.isFinite(size) || size < 0) return '';
+        if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;
+        return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
     function openRiwayatModal(tgl, item) {
         const jenis = safeJenis(item.jenis);
 
@@ -1676,7 +1776,20 @@ document.addEventListener('DOMContentLoaded', () => {
         rwBuktiWrap.classList.toggle('is-hidden', !item.bukti_url);
         if (item.bukti_url) {
             rwBuktiLink.href = item.bukti_url;
-            if (rwBuktiLabel) rwBuktiLabel.textContent = item.is_dinas_luar ? 'Lihat bukti surat tugas' : 'Lihat bukti pendukung';
+            const namaBukti = String(item.bukti_nama || (item.is_dinas_luar ? 'Bukti surat tugas' : 'Bukti pendukung'));
+            const tipeBukti = String(item.bukti_tipe || namaBukti.split('.').pop() || 'FILE').toUpperCase();
+            const tipeNormal = tipeBukti.toLowerCase();
+            const ikonBukti = tipeNormal === 'pdf' ? 'fa-file-pdf' : ['png', 'jpg', 'jpeg'].includes(tipeNormal) ? 'fa-file-image' : 'fa-file-lines';
+
+            if (rwBuktiLabel) rwBuktiLabel.textContent = namaBukti;
+            if (rwBuktiType) rwBuktiType.textContent = tipeBukti;
+            if (rwBuktiSize) rwBuktiSize.textContent = [tipeBukti, formatBuktiSize(item.bukti_ukuran)].filter(Boolean).join(' · ');
+            if (rwBuktiIcon) {
+                rwBuktiIcon.classList.toggle('rw-proof-icon--pdf', tipeNormal === 'pdf');
+                rwBuktiIcon.classList.toggle('rw-proof-icon--image', ['png', 'jpg', 'jpeg'].includes(tipeNormal));
+                rwBuktiIcon.innerHTML = `<i class="fa-solid ${ikonBukti}" aria-hidden="true"></i>`;
+            }
+            rwBuktiLink.setAttribute('aria-label', `Lihat file ${namaBukti}`);
         }
 
         const jamKerja = item.jam_kerja
@@ -1712,7 +1825,9 @@ document.addEventListener('DOMContentLoaded', () => {
             ? (OLD_BANDING || '')
             : '';
         qs('input[name="logbook_id"]', rwBandingForm).value = String(item.id);
-        rwBandingForm.classList.toggle('is-hidden', item.status !== 'Ditolak' || Boolean(item.status_banding));
+        const bandingDapatDiajukan = item.status === 'Ditolak' && !item.status_banding;
+        rwBandingForm.classList.toggle('is-hidden', !bandingDapatDiajukan);
+        rwBandingSubmit.classList.toggle('is-hidden', !bandingDapatDiajukan);
 
         rwModal.classList.add('is-open');
         rwModal.querySelector('.rw-body').scrollTop = 0;
@@ -1739,6 +1854,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const shiftDisplay = qs('#harian-shift-display');
     const shiftHelp = qs('#harian-shift-help');
     const shiftLabel = qs('#harian-shift-label');
+    const shiftField = qs('#harian-shift-field');
+    const typeLabel = qs('#harian-type-label');
+    const lockedNotice = qs('#harian-locked-notice');
+    const lockedReason = qs('#harian-locked-reason');
+    const filledNotice = qs('#harian-filled-notice');
+    const filledTitle = qs('#harian-filled-title');
+    const filledCopy = qs('#harian-filled-copy');
     const dateInput = qs('#harian-tanggal');
     const dateField = qs('#harian-tanggal-field');
     const cutiRangeBox = qs('#harian-cuti-range');
@@ -1752,6 +1874,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const izinSakitCheckbox = qs('#harian-is-izin-sakit');
     const cutiCheckbox = qs('#harian-is-cuti');
     const modeCheckboxes = [dinasCheckbox, izinSakitCheckbox, cutiCheckbox].filter(Boolean);
+    const dailyEntryForDate = (date) => (DATA[date] || []).find((item) => item.jenis === 'harian') || null;
+    const proofOnlyEntryForDate = (date) => {
+        const item = dailyEntryForDate(date);
+        const status = String(item?.status || '').toLowerCase();
+        return item?.is_izin_sakit && !item.bukti_url && !['disetujui', 'ditolak', 'approved', 'rejected'].includes(status)
+            ? item : null;
+    };
     const ringkasanBox = qs('#harian-ringkasan-box');
     const ringkasanInput = qs('#harian-ringkasan-input');
     const ringkasanLabel = qs('#harian-ringkasan-label');
@@ -1763,8 +1892,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const lateWarningBanner = qs('#harian-late-banner');
     const lateWarningBackdrop = qs('#harian-late-backdrop');
     const lateWarningTitle = qs('#harian-late-banner-title');
-    const dailyLockStatus = qs('#harian-lock-status');
-    const dailyLockStatusText = qs('#harian-lock-status-text');
     const lateWarningsDismissed = new Set();
     const syncLateWarningBanner = (show, tingkat, menit) => {
         if (!lateWarningBanner || !lateWarningBackdrop || !lateWarningTitle) return;
@@ -1776,10 +1903,12 @@ document.addEventListener('DOMContentLoaded', () => {
         lateWarningBanner.hidden = !tampil;
         lateWarningBackdrop.hidden = !tampil;
     };
-    const syncDailyLockStatus = (show, tingkat, menit) => {
-        if (!dailyLockStatus || !dailyLockStatusText) return;
-        dailyLockStatus.hidden = !show;
-        dailyLockStatusText.textContent = `Pengisian logbook harian terkunci karena terlambat ${menit} menit (Tingkat ${tingkat}). Silakan hubungi HC.`;
+    const syncDailyLockStatus = (show, tingkat, menit, waktu = '') => {
+        if (!lockedNotice || !lockedReason) return;
+        lockedNotice.hidden = !show;
+        lockedReason.textContent = `Terlambat ${menit} menit (Tingkat ${tingkat}).${waktu ? ` Fingerprint terdeteksi pukul ${waktu} WIB.` : ''}`;
+        dinasBox?.classList.toggle('is-locked', show);
+        if (typeLabel) typeLabel.hidden = false;
     };
     const closeLateWarning = () => {
         lateWarningsDismissed.add(dateInput?.value || HARI_INI);
@@ -1791,6 +1920,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const tardinessByDate = new Map([...qsa('[data-absensi-row]')].map((row) => [row.dataset.tanggal, {
         tingkat: Number(row.dataset.tingkat || 0),
         menit: Number(row.dataset.menitTerlambat || 0),
+        waktu: row.dataset.checkIn || '',
     }]));
     const aksesLogbookDibuka = new Set(readData('akses-logbook') || []);
     const keterlambatanTanggalDipilih = () => {
@@ -1801,6 +1931,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return {
             tingkat: Number(data?.tingkat || row?.dataset.tingkat || 0),
             menit: Number(data?.menit ?? row?.dataset.menitTerlambat ?? 0),
+            waktu: data?.waktu || row?.dataset.checkIn || '',
             aksesDibuka: aksesLogbookDibuka.has(tanggal),
         };
     };
@@ -1998,6 +2129,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     tardinessByDate.set(result.tanggal, {
                         tingkat: Number(result.tingkat_terlambat || 0),
                         menit: Number(result.menit_terlambat || 0),
+                        waktu: result.waktu_fingerprint || '',
                     });
                     shiftHelp.classList.remove('is-warning');
                     shiftSelect.value = String(result.shift.id);
@@ -2064,6 +2196,10 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         startSchedulePolling = () => {
+            if (dailyEntryForDate(dateInput?.value || '')) {
+                stopSchedulePolling();
+                return;
+            }
             if (!fingerprintWaitStartedAt) fingerprintWaitStartedAt = Date.now();
             if (shiftDisplay && !shiftSelect.value) shiftDisplay.placeholder = 'Menunggu fingerprint';
             if (!waitingClockTimer) {
@@ -2078,6 +2214,11 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         dateInput?.addEventListener('logbook:date-selected', () => {
+            if (dailyEntryForDate(dateInput.value)) {
+                stopSchedulePolling();
+                applyShiftFields();
+                return;
+            }
             if (isActiveCutiDate(dateInput.value || HARI_INI)) {
                 stopSchedulePolling();
                 clearSchedule();
@@ -2110,13 +2251,41 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (isActiveCutiDate(dateInput.value || HARI_INI)) {
             shiftHelp.textContent = 'Tanggal ini termasuk rentang cuti yang masih berlaku dan tidak dapat diisi logbook.';
-        } else if (!hasSpecialMode()) {
+        } else if (!hasSpecialMode() && !dailyEntryForDate(dateInput.value || '')) {
             startSchedulePolling();
         }
     }
 
     const applyShiftFields = () => {
         if (!shiftSelect || !dinasCheckbox || !ringkasanInput || !dinasBuktiInput) return;
+
+        const tanggalTerpilih = dateInput?.value || '';
+        const entriHarianAda = dailyEntryForDate(tanggalTerpilih);
+        const entriBuktiSaja = proofOnlyEntryForDate(tanggalTerpilih);
+        const harianSudahDiisi = Boolean(entriHarianAda);
+        const hanyaUnggahBukti = Boolean(entriBuktiSaja);
+        const shiftTersimpan = String(entriHarianAda?.jam_kerja || '').trim();
+        if (harianSudahDiisi) {
+            stopSchedulePolling();
+            if (hanyaUnggahBukti) {
+                modeCheckboxes.forEach((checkbox) => { checkbox.checked = checkbox === izinSakitCheckbox; });
+                if (dinasRingkasanInput && !dinasRingkasanInput.value) dinasRingkasanInput.value = entriBuktiSaja.kegiatan || '';
+            } else {
+                modeCheckboxes.forEach((checkbox) => {
+                    checkbox.checked = checkbox === dinasCheckbox ? Boolean(entriHarianAda.is_dinas_luar)
+                        : checkbox === izinSakitCheckbox ? Boolean(entriHarianAda.is_izin_sakit)
+                            : Boolean(entriHarianAda.is_cuti);
+                });
+            }
+            if (!entriHarianAda.is_izin_sakit && !entriHarianAda.is_cuti && shiftTersimpan) {
+                const savedOption = [...shiftSelect.options].find((option) => option.value && (
+                    option.textContent.trim() === shiftTersimpan || option.textContent.trim().includes(shiftTersimpan)
+                ));
+                shiftSelect.value = savedOption?.value || '';
+            }
+        } else {
+            shiftSelect.disabled = shiftSelect.disabled && shiftSelect.options.length === 0;
+        }
 
         const mode = selectedMode();
         const option = shiftSelect.selectedOptions[0];
@@ -2133,25 +2302,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const dinasLuar = isDinas && (isKerja || bolehDinasLuarTanpaShift);
         const modeKhusus = dinasLuar || isIzinSakit || isCuti;
+        const submitLabel = qs('[data-submit-label]', qs('#harian-form'));
+        if (submitLabel) submitLabel.textContent = modeKhusus ? 'Kirim' : 'Kirim Logbook';
         const tanggalCutiAktif = isActiveCutiDate(dateInput.value || HARI_INI);
-        const adaEntriIzinSakitTanpaBukti = isIzinSakit
-            && (DATA[dateInput.value] || []).some((item) => item.is_izin_sakit && !item.bukti_url && item.status === 'Menunggu');
+        const adaEntriIzinSakitTanpaBukti = isIzinSakit && Boolean(entriBuktiSaja);
         const hanyaMelengkapiBukti = adaEntriIzinSakitTanpaBukti && Boolean(dinasBuktiInput.files?.length);
         const ringkasanTampil = tipe !== 'libur' && !modeKhusus;
         const keterlambatan = keterlambatanTanggalDipilih();
         const adaPeringatanTerlambat = keterlambatan.tingkat >= 2 && !keterlambatan.aksesDibuka;
-        const terkunciTerlambat = adaPeringatanTerlambat && !modeKhusus;
-        syncLateWarningBanner(adaPeringatanTerlambat && !modeKhusus, keterlambatan.tingkat, keterlambatan.menit);
-        syncDailyLockStatus(terkunciTerlambat, keterlambatan.tingkat, keterlambatan.menit);
+        const terkunciTerlambat = adaPeringatanTerlambat && !modeKhusus && !harianSudahDiisi;
+        syncLateWarningBanner(adaPeringatanTerlambat && !modeKhusus && !harianSudahDiisi, keterlambatan.tingkat, keterlambatan.menit);
+        syncDailyLockStatus(terkunciTerlambat, keterlambatan.tingkat, keterlambatan.menit, keterlambatan.waktu);
 
-        dinasBox.style.display = '';
-        dinasCheckbox.disabled = !isKerja && !bolehDinasLuarTanpaShift && !dinasLuar;
-        dinasFields.style.display = modeKhusus ? '' : 'none';
+        if (filledNotice) filledNotice.hidden = !harianSudahDiisi;
+        if (filledTitle) filledTitle.textContent = hanyaUnggahBukti ? 'Logbook Izin/Sakit sudah diisi' : 'Logbook harian sudah diisi';
+        if (filledCopy) filledCopy.textContent = hanyaUnggahBukti
+            ? `Logbook Izin/Sakit tanggal ${formatLongDate(tanggalTerpilih)} sudah tersimpan. Jenis keterangan dan ringkasan tidak dapat diubah; unggah dokumen pendukung untuk melengkapi entri ini.`
+            : `Logbook harian tanggal ${formatLongDate(tanggalTerpilih)} sudah tersimpan. Pengisian ulang untuk tanggal ini tidak tersedia.`;
+
+        dinasBox.style.display = harianSudahDiisi ? 'none' : '';
+        dinasCheckbox.disabled = !terkunciTerlambat && !isKerja && !bolehDinasLuarTanpaShift && !dinasLuar;
+        if (shiftField) shiftField.style.display = terkunciTerlambat ? 'none' : '';
+        if (typeLabel) typeLabel.hidden = false;
+        if (shiftHelp) shiftHelp.style.display = harianSudahDiisi ? 'none' : '';
+        dinasFields.style.display = (!harianSudahDiisi && modeKhusus) || hanyaUnggahBukti ? '' : 'none';
+        const specialDescriptionField = dinasRingkasanInput?.closest('.lb-field');
+        if (specialDescriptionField) specialDescriptionField.style.display = hanyaUnggahBukti ? 'none' : '';
         shiftSelect.style.display = isCuti || isIzinSakit ? 'none' : '';
-        shiftLabel.innerHTML = isCuti ? 'Rentang Cuti' : 'Shift / Jadwal <span class="lb-required">*</span>';
+        shiftLabel.innerHTML = harianSudahDiisi
+            ? 'Shift / Jadwal'
+            : isCuti
+                ? 'Rentang Cuti'
+                : `Shift / Jadwal${autoFingerprintSchedule ? '' : ' <span class="lb-required">*</span>'}`;
         if (shiftDisplay) {
             shiftDisplay.style.display = isCuti || isIzinSakit ? 'none' : '';
-            if (dinasLuar) {
+            if (harianSudahDiisi) shiftDisplay.placeholder = '';
+            if (harianSudahDiisi && !isCuti && !isIzinSakit) {
+                shiftDisplay.value = shiftTersimpan || '';
+            } else if (dinasLuar) {
                 shiftDisplay.value = 'Dinas Luar';
             } else if (!isCuti && !isIzinSakit) {
                 shiftDisplay.value = shiftSelect.value
@@ -2165,26 +2353,34 @@ document.addEventListener('DOMContentLoaded', () => {
             syncCutiDates();
         }
 
-        shiftSelect.required = !isCuti && !isIzinSakit && !dinasLuar && !autoFingerprintSchedule;
-        dateField.style.display = isCuti && !tanggalCutiAktif ? 'none' : '';
-        cutiRangeBox.style.display = isCuti ? '' : 'none';
+        shiftSelect.required = !harianSudahDiisi && !terkunciTerlambat && !isCuti && !isIzinSakit && !dinasLuar && !autoFingerprintSchedule;
+        shiftSelect.disabled = harianSudahDiisi || (!shiftSelect.options.length);
+        dateField.style.display = isCuti && !tanggalCutiAktif && !harianSudahDiisi ? 'none' : '';
+        cutiRangeBox.style.display = !harianSudahDiisi && isCuti ? '' : 'none';
         dateInput.required = !isCuti;
         cutiStartInput.required = isCuti;
         cutiEndInput.required = isCuti;
 
-        ringkasanBox.style.display = ringkasanTampil && !terkunciTerlambat ? '' : 'none';
+        ringkasanBox.style.display = ringkasanTampil && !terkunciTerlambat && !harianSudahDiisi ? '' : 'none';
         ringkasanLabel.style.display = ringkasanTampil && !adaPeringatanTerlambat ? '' : 'none';
         ringkasanInput.style.display = ringkasanTampil && !adaPeringatanTerlambat ? '' : 'none';
-        ringkasanInput.disabled = !ringkasanTampil || terkunciTerlambat;
+        ringkasanInput.disabled = !ringkasanTampil || terkunciTerlambat || harianSudahDiisi;
         ringkasanInput.required = ringkasanTampil && !terkunciTerlambat;
 
-        dinasRingkasanInput.disabled = !modeKhusus;
-        dinasRingkasanInput.required = modeKhusus && !hanyaMelengkapiBukti;
+        dinasRingkasanInput.disabled = !modeKhusus || hanyaUnggahBukti || harianSudahDiisi;
+        dinasRingkasanInput.required = modeKhusus && !hanyaMelengkapiBukti && !hanyaUnggahBukti;
         dinasRingkasanInput.minLength = 10;
         dinasRingkasanInput.maxLength = 2000;
-        dinasBuktiInput.disabled = !modeKhusus;
-        dinasBuktiInput.required = modeKhusus && !isIzinSakit;
+        dinasBuktiInput.disabled = !((!harianSudahDiisi && modeKhusus) || hanyaUnggahBukti);
+        dinasBuktiInput.required = (!harianSudahDiisi && modeKhusus && !isIzinSakit) || hanyaUnggahBukti;
         specialDescriptionLabel.innerHTML = `${dinasLuar ? 'Deskripsi Pekerjaan Dinas Luar' : isCuti ? 'Keterangan Cuti' : isIzinSakit ? 'Keterangan Izin/Sakit' : 'Keterangan'}${dinasRingkasanInput.required ? ' <span class="lb-required">*</span>' : ''}`;
+        dinasRingkasanInput.placeholder = dinasLuar
+            ? 'Jelaskan pekerjaan dinas luar...'
+            : isCuti
+                ? 'Jelaskan keterangan cuti...'
+                : isIzinSakit
+                    ? 'Jelaskan alasan izin/sakit...'
+                    : 'Jelaskan keterangan...';
         specialProofLabel.innerHTML = isIzinSakit
             ? 'DOKUMEN PENDUKUNG'
             : `${dinasLuar ? 'SURAT TUGAS' : 'DOKUMEN PENDUKUNG'} <span class="lb-required">*</span>`;
@@ -2391,18 +2587,25 @@ document.addEventListener('DOMContentLoaded', () => {
             const modeKhusus = needsAutoSchedule && hasSpecialMode();
             const aksesDibuka = form.id === 'harian-form' && aksesLogbookDibuka.has(formDate?.value || '');
             const adaPeringatanTerlambat = form.id === 'harian-form' && tingkatTerlambat >= 2 && !aksesDibuka;
-            const terkunciTerlambat = adaPeringatanTerlambat && !modeKhusus;
-            if (form.id === 'harian-form') syncLateWarningBanner(adaPeringatanTerlambat && !modeKhusus, tingkatTerlambat, menitTerlambat);
-            if (form.id === 'harian-form') syncDailyLockStatus(terkunciTerlambat, tingkatTerlambat, menitTerlambat);
-            if (declarationCheck) declarationCheck.style.display = terkunciTerlambat ? 'none' : '';
-            if (submitWrap) submitWrap.style.display = terkunciTerlambat ? 'none' : '';
-            submit.disabled = !checkbox.checked || tanggalTerkunciCuti || terkunciTerlambat || (needsAutoSchedule && !shiftSelect?.value && !tanpaFingerprint);
+            const entriHarianAda = form.id === 'harian-form' ? dailyEntryForDate(formDate?.value || '') : null;
+            const entriBuktiSaja = form.id === 'harian-form' ? proofOnlyEntryForDate(formDate?.value || '') : null;
+            const terkunciSudahDiisi = Boolean(entriHarianAda && !entriBuktiSaja);
+            const perluBuktiSaja = Boolean(entriBuktiSaja);
+            const terkunciTerlambat = adaPeringatanTerlambat && !modeKhusus && !entriHarianAda;
+            if (form.id === 'harian-form') syncLateWarningBanner(adaPeringatanTerlambat && !modeKhusus && !entriHarianAda, tingkatTerlambat, menitTerlambat);
+            if (form.id === 'harian-form') syncDailyLockStatus(terkunciTerlambat, tingkatTerlambat, menitTerlambat, keterlambatan.waktu);
+            if (declarationCheck) declarationCheck.style.display = terkunciTerlambat || terkunciSudahDiisi ? 'none' : '';
+            if (submitWrap) submitWrap.style.display = terkunciTerlambat || terkunciSudahDiisi ? 'none' : '';
+            submit.disabled = !checkbox.checked || tanggalTerkunciCuti || terkunciTerlambat || terkunciSudahDiisi
+                || (perluBuktiSaja && !dinasBuktiInput?.files?.length)
+                || (needsAutoSchedule && !shiftSelect?.value && !tanpaFingerprint);
         };
 
         checkbox.addEventListener('change', sync);
         formDate?.addEventListener('change', sync);
         if (form.id === 'harian-form') {
             shiftSelect?.addEventListener('change', sync);
+            dinasBuktiInput?.addEventListener('change', sync);
             modeCheckboxes.forEach((mode) => mode.addEventListener('change', sync));
             [cutiStartInput, cutiEndInput].forEach((input) => input?.addEventListener('change', sync));
         }
@@ -2473,7 +2676,7 @@ document.addEventListener('DOMContentLoaded', () => {
         grid.innerHTML = '';
 
         // Kotak kosong sebelum tanggal 1
-        const firstDay = new Date(y, m - 1, 1).getDay();
+        const firstDay = (new Date(y, m - 1, 1).getDay() + 6) % 7;
         for (let i = 0; i < firstDay; i++) {
             grid.append(el('div', 'lb-cal-empty'));
         }

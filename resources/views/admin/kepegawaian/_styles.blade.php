@@ -12,7 +12,8 @@
     .kp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .kp-title { color: var(--text-dark); font-size: 18px; font-weight: 700; }
     .kp-sub   { margin-top: 3px; color: var(--muted); font-size: 13px; }
-    .kp-back  { color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; }
+    .kp-back  { display:inline-flex; min-height:34px; align-items:center; gap:6px; padding:6px 11px; border:1px solid #145bd7; border-radius:9px; background:#145bd7; color:#fff; font-size:12px; font-weight:700; text-decoration:none; }
+    .kp-back:hover { border-color:#0f4db8; background:#0f4db8; color:#fff; }
 
     /* Filter status (pil) */
     .kp-pills { display: flex; gap: 8px; flex-wrap: wrap; }

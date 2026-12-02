@@ -89,11 +89,12 @@ class RekapLogbookController extends Controller
 
             return '<c r="' . $alamat . '" s="' . $style . '" t="inlineStr"><is><t xml:space="preserve">' . $teks . '</t></is></c>';
         };
-        $row = static function (int $nomor, array $nilai, int $style = 0, ?float $tinggi = null) use ($cell): string {
+        $row = static function (int $nomor, array $nilai, int|array $style = 0, ?float $tinggi = null) use ($cell): string {
             $attrs = $tinggi ? ' ht="' . $tinggi . '" customHeight="1"' : '';
             $xml = '<row r="' . $nomor . '"' . $attrs . '>';
             foreach ($nilai as $kolom => $isi) {
-                $xml .= $cell($kolom . $nomor, $isi, $style);
+                $styleCell = is_array($style) ? ($style[$kolom] ?? 0) : $style;
+                $xml .= $cell($kolom . $nomor, $isi, $styleCell);
             }
 
             return $xml . '</row>';
@@ -118,41 +119,46 @@ class RekapLogbookController extends Controller
             ], $index === 0 ? 6 : 4, 25);
         }
 
-        $sheetRows[] = $row(10, ['A' => 'Total Keterlambatan', 'B' => $data['totalTerlambat'] . ' hari'], 4, 25);
-        $sheetRows[] = $row(11, [
+        $sheetRows[] = $row(10, [
+            'A' => 'Total Keterlambatan',
+            'B' => $data['totalTerlambat'] . ' hari',
+            'C' => $data['ringkasanKeterlambatan']['total_durasi'],
+        ], 2, 25);
+        $sheetRows[] = $row(11, ['A' => 'Kategori', 'B' => 'Jumlah', 'C' => 'Durasi', 'D' => 'Ketentuan'], 3, 24);
+        $sheetRows[] = $row(12, [
             'A' => 'Terlambat 1 (1–' . config('tardiness.tingkat_1_maks_menit') . ' menit)',
             'B' => $data['ringkasanKeterlambatan']['tingkat1_hari'] . ' hari',
-            'C' => $data['ringkasanKeterlambatan']['insentif_menit_3_bulan'] . ' menit (3 bulan)',
-            'D' => $data['ringkasanKeterlambatan']['insentif_menit_3_bulan'] . ' menit x ' . config('tardiness.insentif_persen_per_menit') . '%',
-            'E' => $data['ringkasanKeterlambatan']['insentif_persen_3_bulan'] . '% akumulasi 3 bulan',
-        ], 4, 23);
-        $sheetRows[] = $row(12, [
+            'C' => $data['ringkasanKeterlambatan']['tingkat1_durasi'],
+            'D' => 'Logbook dapat diisi',
+        ], ['A' => 7, 'B' => 4, 'C' => 4, 'D' => 4], 29);
+        $sheetRows[] = $row(13, [
             'A' => 'Terlambat 2 (' . (config('tardiness.tingkat_1_maks_menit') + 1) . '–' . config('tardiness.tingkat_2_maks_menit') . ' menit)',
             'B' => $data['ringkasanKeterlambatan']['tingkat2_hari'] . ' hari',
-            'C' => 'Potongan uang makan',
-            'D' => $data['ringkasanKeterlambatan']['tingkat2_hari'] . ' hari x Rp' . number_format(config('tardiness.potongan_uang_makan_tingkat_2_per_hari'), 0, ',', '.') . ' = Rp' . number_format($data['ringkasanKeterlambatan']['potongan_uang_makan'], 0, ',', '.'),
-        ], 4, 23);
-        $sheetRows[] = $row(13, [
+            'C' => $data['ringkasanKeterlambatan']['tingkat2_durasi'],
+            'D' => 'Logbook tidak dapat diisi',
+        ], ['A' => 8, 'B' => 4, 'C' => 4, 'D' => 4], 29);
+        $sheetRows[] = $row(14, [
             'A' => 'Terlambat 3 (>' . config('tardiness.tingkat_2_maks_menit') . ' menit)',
             'B' => $data['ringkasanKeterlambatan']['tingkat3_hari'] . ' hari',
-            'C' => 'Uang makan tidak diberikan',
-        ], 4, 23);
+            'C' => $data['ringkasanKeterlambatan']['tingkat3_durasi'],
+            'D' => 'Logbook tidak dapat diisi',
+        ], ['A' => 9, 'B' => 4, 'C' => 4, 'D' => 4], 29);
 
         $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<dimension ref="A1:E13"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-            . '<cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="3" width="17" customWidth="1"/><col min="4" max="5" width="24" customWidth="1"/></cols>'
+            . '<dimension ref="A1:E14"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+            . '<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="3" width="18" customWidth="1"/><col min="4" max="4" width="34" customWidth="1"/><col min="5" max="5" width="24" customWidth="1"/></cols>'
             . '<sheetData>' . implode('', $sheetRows) . '</sheetData>'
             . '<autoFilter ref="A6:E9"/><mergeCells count="4"><mergeCell ref="A1:E1"/><mergeCell ref="B2:E2"/><mergeCell ref="B3:E3"/><mergeCell ref="B4:E4"/></mergeCells>'
             . '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>';
 
         $styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<fonts count="4"><font><sz val="10"/><name val="Arial"/><color rgb="FF24364B"/></font><font><b/><sz val="16"/><name val="Arial"/><color rgb="FF17263D"/></font><font><b/><sz val="10"/><name val="Arial"/><color rgb="FF52647E"/></font><font><b/><sz val="10"/><name val="Arial"/><color rgb="FF53657E"/></font></fonts>'
-            . '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFF"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F6FC"/><bgColor indexed="64"/></patternFill></fill></fills>'
+            . '<fonts count="7"><font><sz val="10"/><name val="Arial"/><color rgb="FF24364B"/></font><font><b/><sz val="16"/><name val="Arial"/><color rgb="FF17263D"/></font><font><b/><sz val="10"/><name val="Arial"/><color rgb="FF52647E"/></font><font><b/><sz val="10"/><name val="Arial"/><color rgb="FF53657E"/></font><font><b/><sz val="10"/><name val="Arial"/><color rgb="FF2457A6"/></font><font><b/><sz val="10"/><name val="Arial"/><color rgb="FF9A6700"/></font><font><b/><sz val="10"/><name val="Arial"/><color rgb="FFB91C1C"/></font></fonts>'
+            . '<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFF"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F6FC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF2FF"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF7DF"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/><bgColor indexed="64"/></patternFill></fill></fills>'
             . '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFDCE5F0"/></bottom><diagonal/></border></borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="2" borderId="1" xfId="0" applyFill="1" applyBorder="1"/></cellXfs>'
+            . '<cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="2" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFill="1" applyBorder="1"/></cellXfs>'
             . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
         return $this->buatZip([

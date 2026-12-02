@@ -53,7 +53,7 @@
                 "
             ></i>
 
-            Kirim Logbook
+            <span data-submit-label>{{ $jenisForm === 'harian' ? 'Kirim Logbook' : 'Kirim' }}</span>
 
         </button>
 

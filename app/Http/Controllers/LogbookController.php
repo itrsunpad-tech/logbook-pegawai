@@ -91,8 +91,9 @@ class LogbookController extends Controller
         $jadwalKerjaPegawai = WorkSchedule::jadwalKerja($pegawai);
         $monitoringAbsensi = collect();
         if (Auth::user()->fingerprint_id) {
-            $awalUtc = $mulaiMonitoring->copy()->startOfDay()->utc();
-            $akhirUtc = $akhirMonitoring->copy()->endOfDay()->utc();
+            // Ambil buffer sehari agar checkout lintas tengah malam dapat dipasangkan ke tanggal kerja sebelumnya.
+            $awalUtc = $mulaiMonitoring->copy()->subDay()->startOfDay()->utc();
+            $akhirUtc = $akhirMonitoring->copy()->addDay()->endOfDay()->utc();
             $logs = FingerprintLog::query()
                 ->where('fingerprint_id', Auth::user()->fingerprint_id)
                 ->whereIn('punch_state', [0, 1, 4, 5])
@@ -100,7 +101,9 @@ class LogbookController extends Controller
                 ->where('punched_at', '<=', $akhirUtc)
                 ->orderBy('punched_at')
                 ->get();
-            $monitoringAbsensi = WorkSchedule::kelompokkanTapPerHari($logs)
+            $monitoringAbsensi = WorkSchedule::kelompokkanTapPerHari($logs, $pegawai)
+                ->filter(fn ($dailyLogs, $tanggal) => $tanggal >= $mulaiMonitoring->toDateString()
+                    && $tanggal <= $akhirMonitoring->toDateString())
                 ->map(function ($dailyLogs, $tanggal) use ($pegawai, $shiftHarianPerTanggal, $jadwalKerjaPegawai) {
                     $pemetaanTap = WorkSchedule::petakanCheckInCheckOut(
                         $pegawai,
@@ -137,7 +140,7 @@ class LogbookController extends Controller
                         'tanggal' => $tanggal,
                         'check_in' => $waktuCheckIn?->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
                         'check_out' => $waktuCheckOut?->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
-                        'metode' => $checkIn?->labelVerifikasi() ?? '—',
+                        'metode' => ($checkIn ?? $checkOut)?->labelVerifikasi() ?? '—',
                         'kerja_menit' => $kerjaMenit,
                         'lembur_menit' => $lemburMenit,
                         'status' => $statusKeterlambatan,
@@ -241,35 +244,42 @@ class LogbookController extends Controller
             ]);
         }
 
-        // Satu hari penuh, supaya shift pagi (mis. 05.00) dan malam (21.00) ikut terbaca.
+        // Ambil konteks sehari sebelum/sesudahnya agar tap dini hari tetap dipasangkan ke tanggal kerja yang benar.
         $mulaiHari = Carbon::createFromFormat('Y-m-d', $tanggal, $zona)->startOfDay();
-        $awalRentang = $mulaiHari->copy()->utc();
-        $akhirRentang = $mulaiHari->copy()->addDay()->utc();
-
-        $fingerprint = FingerprintLog::query()
+        $awalRentang = $mulaiHari->copy()->subDay()->utc();
+        $akhirRentang = $mulaiHari->copy()->addDay()->endOfDay()->utc();
+        $logsTanggal = FingerprintLog::query()
             ->where('fingerprint_id', $user->fingerprint_id)
-            ->where('punch_state', 0)
-            ->where('punched_at', '>=', $awalRentang)
-            ->where('punched_at', '<', $akhirRentang)
+            ->whereIn('punch_state', [0, 1])
+            ->whereBetween('punched_at', [$awalRentang, $akhirRentang])
             ->orderBy('punched_at')
             ->orderBy('id')
-            ->first();
+            ->get();
+        $tapHarian = WorkSchedule::kelompokkanTapPerHari($logsTanggal, $user)->get($tanggal, collect());
+        $shiftTersimpan = Logbook::query()
+            ->where('user_id', $user->id)
+            ->whereDate('tanggal', $tanggal)
+            ->where('jenis', Logbook::HARIAN)
+            ->with('shift')
+            ->first()?->shift;
+        $pemetaanTap = WorkSchedule::petakanCheckInCheckOut(
+            $user,
+            $tapHarian,
+            $shiftTersimpan,
+            WorkSchedule::jadwalKerja($user)
+        );
+        $fingerprint = $pemetaanTap['masuk'];
 
         if (! $fingerprint) {
             $tanggalLabel = $mulaiHari->copy()->locale('id')->translatedFormat('d F Y');
-            $fingerprintKeluar = FingerprintLog::query()
-                ->where('fingerprint_id', $user->fingerprint_id)
-                ->where('punch_state', 1)
-                ->where('punched_at', '>=', $awalRentang)
-                ->where('punched_at', '<', $akhirRentang)
-                ->orderByDesc('punched_at')
-                ->orderByDesc('id')
-                ->first();
+            $fingerprintKeluar = $tapHarian
+                ->filter(fn (FingerprintLog $log) => (int) $log->punch_state === 1)
+                ->last();
 
             if ($fingerprintKeluar) {
                 $waktuKeluar = $fingerprintKeluar->punched_at->copy()->setTimezone($zona);
                 $pesanCheckOut = 'Tap Check Out pukul ' . $waktuKeluar->format('H:i')
-                    . ' WIB tercatat, tetapi jadwal hanya dicocokkan dari Check In.';
+                    . ' WIB tercatat, tetapi tidak masuk rentang Check In jadwal unit.';
 
                 if ($tanggal === $hariIni) {
                     return response()->json([
@@ -301,7 +311,7 @@ class LogbookController extends Controller
         }
 
         $waktuTap = $fingerprint->punched_at->copy()->setTimezone($zona);
-        $shift = WorkSchedule::cocokkanDariTap($user, $waktuTap);
+        $shift = $pemetaanTap['shift'] ?? WorkSchedule::cocokkanDariTap($user, $waktuTap);
 
         if (! $shift) {
             return response()->json([
@@ -336,9 +346,11 @@ class LogbookController extends Controller
         $userId = (int) $request->user()->id;
 
         $buktiPath = null;
+        $buktiNamaAsli = null;
+        $buktiUkuran = null;
 
         try {
-            DB::transaction(function () use ($data, $userId, $request, &$buktiPath): void {
+            DB::transaction(function () use ($data, $userId, $request, &$buktiPath, &$buktiNamaAsli, &$buktiUkuran): void {
                 // Serialkan submit dari akun yang sama sebelum memeriksa batas harian.
                 User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
 
@@ -439,11 +451,18 @@ class LogbookController extends Controller
                 $bolehUnggahBukti = $dinasLuar || $isCuti || $isIzinSakit || in_array($tipeShift, ['sakit', 'izin'], true);
 
                 if ($bolehUnggahBukti && $request->hasFile('bukti')) {
-                    $buktiPath = $request->file('bukti')->store("bukti/{$userId}", 'local');
+                    $buktiFile = $request->file('bukti');
+                    $buktiPath = $buktiFile->store("bukti/{$userId}", 'local');
+                    $buktiNamaAsli = mb_substr($buktiFile->getClientOriginalName(), 0, 255, 'UTF-8');
+                    $buktiUkuran = $buktiFile->getSize();
                 }
 
                 if ($entriIzinSakitUntukBukti && $buktiPath) {
-                    $entriIzinSakitUntukBukti->update(['bukti_path' => $buktiPath]);
+                    $entriIzinSakitUntukBukti->update([
+                        'bukti_path' => $buktiPath,
+                        'bukti_nama_asli' => $buktiNamaAsli,
+                        'bukti_ukuran' => $buktiUkuran,
+                    ]);
 
                     return;
                 }
@@ -462,6 +481,8 @@ class LogbookController extends Controller
                     'is_izin_sakit' => $isIzinSakit,
                     'cuti_selesai'  => $isCuti ? $tanggalSelesai : null,
                     'bukti_path'    => $buktiPath,
+                    'bukti_nama_asli' => $buktiNamaAsli,
+                    'bukti_ukuran' => $buktiUkuran,
                     'harian_unik'   => $harian ? 1 : null,
                 ]);
             });
@@ -487,7 +508,8 @@ class LogbookController extends Controller
             404
         );
 
-        $namaFile = basename($logbook->bukti_path);
+        $namaFile = $logbook->bukti_nama_asli ?: basename($logbook->bukti_path);
+        $namaFile = basename(str_replace('\\', '/', preg_replace('/[\r\n\x00-\x1F]/u', '', $namaFile) ?? ''));
 
         return Storage::disk('local')->response($logbook->bukti_path, $namaFile, [
             'X-Content-Type-Options' => 'nosniff',
@@ -595,6 +617,11 @@ class LogbookController extends Controller
             ? substr($item->jam_mulai, 0, 5) . ' - ' . substr($item->jam_selesai, 0, 5)
             : null;
 
+        $buktiPath = $item->bukti_path;
+        $buktiAda = $buktiPath && Storage::disk('local')->exists($buktiPath);
+        $namaBukti = $item->bukti_nama_asli ?: ($buktiPath ? basename($buktiPath) : null);
+        $ekstensiBukti = $namaBukti ? strtoupper(pathinfo($namaBukti, PATHINFO_EXTENSION)) : null;
+
         $data = [
             'id'        => $item->id,
             'jenis'     => $item->jenis,
@@ -606,7 +633,10 @@ class LogbookController extends Controller
             'is_cuti'   => $isCuti,
             'is_izin_sakit' => $isIzinSakit,
             'cuti_range' => $cutiRange,
-            'bukti_url' => $item->bukti_path ? route('logbook.bukti', $item, false) : null,
+            'bukti_url' => $buktiPath ? route('logbook.bukti', $item, false) : null,
+            'bukti_nama' => $namaBukti,
+            'bukti_ukuran' => $item->bukti_ukuran ?? ($buktiAda ? Storage::disk('local')->size($buktiPath) : null),
+            'bukti_tipe' => $ekstensiBukti,
             'keterangan_pegawai' => $item->keterangan_pegawai,
             'status_banding' => $item->status_banding,
         ];

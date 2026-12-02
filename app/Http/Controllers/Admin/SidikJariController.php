@@ -6,13 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\FingerprintLog;
 use App\Models\Logbook;
 use App\Models\LogbookAccessOverride;
+use App\Models\Shift;
 use App\Models\User;
 use App\Support\WorkSchedule;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -145,7 +145,8 @@ class SidikJariController extends Controller
                 ->whereIn('punch_state', [0, 1])
                 ->whereBetween('punched_at', [$mulaiTap, $akhirTap])
                 ->orderBy('punched_at')
-                ->get()
+                ->get(),
+            $user
         )->get($tanggal->toDateString(), collect());
 
         $pemetaan = WorkSchedule::petakanCheckInCheckOut($user, $tapHarian);
@@ -180,6 +181,15 @@ class SidikJariController extends Controller
                 $checkOutLog->forceFill(['punched_at' => $waktuPulang->copy()->utc()])->save();
             }
 
+            // Reset waktu meminta status logbook dihitung ulang dari waktu tap
+            // terbaru, jadi izin buka lama untuk user/tanggal ini tidak dipakai lagi.
+            if (filled($data['check_in'] ?? null) || filled($data['check_out'] ?? null)) {
+                LogbookAccessOverride::query()
+                    ->where('user_id', $user->id)
+                    ->whereDate('tanggal', $tanggal->toDateString())
+                    ->delete();
+            }
+
         });
 
         return back()->with('success', "Waktu check-in/check-out {$user->name} untuk {$tanggal->format('d/m/Y')} berhasil diperbarui pada data fingerprint.");
@@ -212,54 +222,47 @@ class SidikJariController extends Controller
             ->all();
 
         $jadwalPerUser = [];
-        $absensiTerkoreksi = [];
         $aksiReset = [];
+        $shiftPerTap = [];
         foreach ($logs->filter(fn (FingerprintLog $log) => $log->user !== null)->groupBy(fn (FingerprintLog $log) => $log->user->id) as $userId => $tapPegawai) {
             $user = $tapPegawai->first()->user;
             $jadwalPerUser[$userId] = WorkSchedule::jadwalKerja($user);
-            foreach (WorkSchedule::kelompokkanTapPerHari($tapPegawai) as $tanggalHarian => $tapHarian) {
+            foreach (WorkSchedule::kelompokkanTapPerHari($tapPegawai, $user) as $tanggalHarian => $tapHarian) {
                 $pemetaan = WorkSchedule::petakanCheckInCheckOut($user, $tapHarian, null, $jadwalPerUser[$userId]);
-                if ($pemetaan['masuk']) $absensiTerkoreksi[$pemetaan['masuk']->id] = 'Masuk';
-                if ($pemetaan['pulang']) $absensiTerkoreksi[$pemetaan['pulang']->id] = 'Pulang';
-
-                $resetLog = $pemetaan['masuk'] ?? $tapHarian->first();
-                if ($resetLog) {
-                    $aksiReset[$resetLog->id] = [
-                        'user_id' => $userId,
-                        'tanggal' => $tanggalHarian,
-                        'nama' => $user->name,
-                        'check_in' => $pemetaan['masuk']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
-                        'check_out' => $pemetaan['pulang']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
-                    ];
+                $tapAbsensi = $tapHarian->filter(fn (FingerprintLog $tap) => in_array((int) $tap->punch_state, [0, 1], true));
+                $dataReset = [
+                    'user_id' => $userId,
+                    'tanggal' => $tanggalHarian,
+                    'nama' => $user->name,
+                    'check_in' => $pemetaan['masuk']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
+                    'check_out' => $pemetaan['pulang']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
+                ];
+                foreach ($tapAbsensi as $tap) {
+                    $aksiReset[$tap->id] = $dataReset;
+                    $shiftPerTap[$tap->id] = $pemetaan['shift'];
                 }
             }
         }
 
-        return $logs->map(function (FingerprintLog $log) use ($aksesTerbuka, $logbookTerkirim, &$jadwalPerUser, $absensiTerkoreksi, $aksiReset) {
-            $userId = $log->user?->id;
-            if ($userId && ! array_key_exists($userId, $jadwalPerUser)) {
-                $jadwalPerUser[$userId] = WorkSchedule::jadwalKerja($log->user);
-            }
-
+        return $logs->map(function (FingerprintLog $log) use ($aksesTerbuka, $logbookTerkirim, $shiftPerTap, $aksiReset) {
             return $this->baris(
                 $log,
                 $aksesTerbuka,
                 $logbookTerkirim,
-                $jadwalPerUser[$userId] ?? null,
-                $absensiTerkoreksi[$log->id] ?? null,
+                $shiftPerTap[$log->id] ?? null,
                 $aksiReset[$log->id] ?? null,
             );
         })->all();
     }
 
-    private function baris(FingerprintLog $log, array $aksesTerbuka = [], array $logbookTerkirim = [], ?Collection $jadwalPegawai = null, ?string $absensiTerkoreksi = null, ?array $aksiReset = null): array
+    private function baris(FingerprintLog $log, array $aksesTerbuka = [], array $logbookTerkirim = [], ?Shift $shiftTap = null, ?array $aksiReset = null): array
     {
         $waktu = $log->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL);
         $disimpanPada = $log->created_at?->copy()->setTimezone(FingerprintLog::TZ_TAMPIL) ?? $waktu;
         $user = $log->user;
-        $absensi = $absensiTerkoreksi ?? $log->labelAbsensi();
-        $isCheckIn = $absensi === 'Masuk';
-        $shift = $isCheckIn && $user ? WorkSchedule::cocokkanDariTap($user, $waktu, $jadwalPegawai) : null;
+        $absensi = $log->labelAbsensi();
+        $isCheckIn = (int) $log->punch_state === 0;
+        $shift = $isCheckIn ? $shiftTap : null;
         $menitTerlambat = $isCheckIn ? WorkSchedule::menitTerlambat($waktu, $shift) : 0;
         $tingkatTerlambat = WorkSchedule::tingkatTerlambat($menitTerlambat);
         $tanggal = $waktu->toDateString();
