@@ -9,6 +9,9 @@
     .rk-title { color:#16243a; font-size:20px; font-weight:800; }
     .rk-sub { margin-top:4px; color:#60728b; font-size:13px; }
     .rk-back { color:#145bd7; font-size:13px; font-weight:700; text-decoration:none; }
+    .rk-switch { display:flex; gap:8px; flex-wrap:wrap; }
+    .rk-switch a { padding:9px 16px; border:1px solid #d5e1f0; border-radius:10px; background:#fff; color:#40536e; font-size:13px; font-weight:700; text-decoration:none; }
+    .rk-switch a.is-active { border-color:#145bd7; background:#145bd7; color:#fff; }
     .rk-list { display:grid; gap:12px; }
     .rk-installation-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
     .rk-search { width:min(100%,420px); box-sizing:border-box; display:flex; align-items:center; gap:9px; padding:10px 12px; border:1px solid #d5e1f0; border-radius:9px; background:#fff; }
@@ -70,6 +73,11 @@
             <a class="rk-back" href="{{ route('admin.dashboard') }}">← Dashboard</a>
         @endif
     </header>
+
+    <nav class="rk-switch" aria-label="Menu rekap">
+        <a href="{{ route('admin.cutoff.index') }}"><i class="fa-solid fa-file-excel"></i> Cut-Off dan tarik data</a>
+        <a href="{{ route('admin.rekap.index') }}" class="is-active"><i class="fa-solid fa-user"></i> Rekap masing-masing pegawai</a>
+    </nav>
 
     @if ($instalasi && $pegawai)
         <h2 class="rk-title" style="font-size:16px">{{ $instalasi }} <span class="rk-count">{{ $pegawai->total() }} pegawai</span><span class="rk-sub" style="display:block;font-weight:400">Pilih pegawai untuk melihat rekapnya.</span></h2>

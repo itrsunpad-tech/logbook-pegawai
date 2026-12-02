@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FingerprintLog;
 use App\Models\Logbook;
 use App\Models\User;
-use App\Support\WorkSchedule;
+use App\Support\RekapLogbook;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -188,97 +188,7 @@ class RekapLogbookController extends Controller
 
     private function dataRekap(User $user): array
     {
-
-        $logbooks = Logbook::query()->where('user_id', $user->id)->with('shift')->orderBy('tanggal')->orderBy('id')->get();
-        $hariKerja = $logbooks->filter(fn (Logbook $item) => $item->jenis === Logbook::HARIAN && !$item->is_cuti && !$item->is_izin_sakit);
-        $hariKerjaApproved = $hariKerja->where('status', Logbook::STATUS_DISETUJUI);
-        $approvedDates = $hariKerjaApproved->map(fn (Logbook $item) => $item->tanggal->toDateString())->unique()->flip();
-        $shiftHarianPerTanggal = $hariKerja->keyBy(fn (Logbook $item) => $item->tanggal->toDateString());
-        $jadwalKerjaPegawai = WorkSchedule::jadwalKerja($user);
-
-        $absensiPerHari = collect();
-        if ($user->fingerprint_id) {
-            $absensiPerHari = FingerprintLog::query()
-                ->where('fingerprint_id', $user->fingerprint_id)
-                ->whereIn('punch_state', [0, 1])
-                ->orderBy('punched_at')
-                ->get();
-            $absensiPerHari = WorkSchedule::kelompokkanTapPerHari($absensiPerHari)
-                ->map(function ($logs, $tanggal) use ($user, $shiftHarianPerTanggal, $jadwalKerjaPegawai) {
-                    $pemetaanTap = WorkSchedule::petakanCheckInCheckOut(
-                        $user,
-                        $logs,
-                        $shiftHarianPerTanggal->get($tanggal)?->shift,
-                        $jadwalKerjaPegawai
-                    );
-                    $masuk = $pemetaanTap['masuk'];
-                    $waktuMasuk = $masuk?->punched_at;
-                    $shiftTap = $pemetaanTap['shift'];
-                    $menitTerlambat = WorkSchedule::menitTerlambat($waktuMasuk, $shiftTap);
-                    $durasi = WorkSchedule::durasiDariTap(
-                        $user,
-                        $logs,
-                        $shiftHarianPerTanggal->get($tanggal)?->shift,
-                        $jadwalKerjaPegawai
-                    );
-
-                    return [
-                        'tanggal' => $tanggal,
-                        'menit' => $durasi,
-                        'menit_terlambat' => $menitTerlambat,
-                        'tingkat_terlambat' => WorkSchedule::tingkatTerlambat($menitTerlambat),
-                    ];
-                });
-        }
-
-        $jamKerjaMenit = (int) $absensiPerHari->sum('menit');
-        $jamKerjaApprovedMenit = (int) $absensiPerHari
-            ->filter(fn (array $hari) => $approvedDates->has($hari['tanggal']))
-            ->sum('menit');
-        $dataTerlambat = $absensiPerHari->filter(fn (array $hari) => $hari['tingkat_terlambat'] !== null);
-        $totalTerlambat = $dataTerlambat->count();
-        $tingkat1 = $dataTerlambat->where('tingkat_terlambat', 1);
-        $tingkat2 = $dataTerlambat->where('tingkat_terlambat', 2);
-        $tingkat3 = $dataTerlambat->where('tingkat_terlambat', 3);
-        $periodeInsentifBulan = (int) config('tardiness.periode_insentif_bulan', 3);
-        $awalPeriodeInsentif = now(FingerprintLog::TZ_TAMPIL)->subMonths($periodeInsentifBulan - 1)->startOfMonth()->toDateString();
-        $menitInsentifTigaBulan = (int) $tingkat1
-            ->filter(fn (array $hari) => $hari['tanggal'] >= $awalPeriodeInsentif && $hari['tanggal'] <= now(FingerprintLog::TZ_TAMPIL)->toDateString())
-            ->sum('menit_terlambat');
-        $ringkasanKeterlambatan = [
-            'total_menit' => (int) $dataTerlambat->sum('menit_terlambat'),
-            'tingkat1_hari' => $tingkat1->count(),
-            'tingkat1_menit' => (int) $tingkat1->sum('menit_terlambat'),
-            'tingkat2_hari' => $tingkat2->count(),
-            'tingkat2_menit' => (int) $tingkat2->sum('menit_terlambat'),
-            'potongan_uang_makan' => $tingkat2->count() * (int) config('tardiness.potongan_uang_makan_tingkat_2_per_hari', 20000),
-            'tingkat3_hari' => $tingkat3->count(),
-            'tingkat3_menit' => (int) $tingkat3->sum('menit_terlambat'),
-            'insentif_menit_3_bulan' => $menitInsentifTigaBulan,
-            'insentif_persen_3_bulan' => $menitInsentifTigaBulan * (int) config('tardiness.insentif_persen_per_menit', 1),
-        ];
-        foreach (['total', 'tingkat1', 'tingkat2', 'tingkat3'] as $durasiKey) {
-            $ringkasanKeterlambatan[$durasiKey . '_durasi'] = $this->formatDurasi($ringkasanKeterlambatan[$durasiKey . '_menit']);
-        }
-        $lembur = $logbooks->where('jenis', Logbook::LEMBUR);
-        $lemburApproved = $lembur->where('status', Logbook::STATUS_DISETUJUI);
-        $oncall = $logbooks->where('jenis', Logbook::ONCALL);
-        $oncallApproved = $oncall->where('status', Logbook::STATUS_DISETUJUI);
-        $durasi = fn ($items) => (int) $items->sum(function (Logbook $item) {
-            if (!$item->jam_mulai || !$item->jam_selesai) return 0;
-            $mulai = Carbon::parse($item->jam_mulai);
-            $selesai = Carbon::parse($item->jam_selesai);
-
-            return $selesai->gt($mulai) ? (int) $mulai->diffInMinutes($selesai) : 0;
-        });
-
-        $ringkasan = [
-            ['nama' => 'Logbook Harian', 'diisi' => $hariKerja->pluck('tanggal')->unique()->count(), 'approved' => $hariKerjaApproved->pluck('tanggal')->unique()->count(), 'menit' => $jamKerjaMenit, 'approved_menit' => $jamKerjaApprovedMenit, 'satuan' => 'hari'],
-            ['nama' => 'Lembur', 'diisi' => $lembur->count(), 'approved' => $lemburApproved->count(), 'menit' => $durasi($lembur), 'approved_menit' => $durasi($lemburApproved), 'satuan' => 'hari'],
-            ['nama' => 'On Call', 'diisi' => $oncall->count(), 'approved' => $oncallApproved->count(), 'menit' => $durasi($oncall), 'approved_menit' => $durasi($oncallApproved), 'satuan' => 'kali'],
-        ];
-
-        return compact('ringkasan', 'totalTerlambat', 'ringkasanKeterlambatan');
+        return RekapLogbook::hitung($user);
     }
 
     private function formatDurasi(int $menit): string

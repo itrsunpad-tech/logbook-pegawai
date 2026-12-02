@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\LogbookController as AdminLogbookController;
 use App\Http\Controllers\Admin\RekapLogbookController;
 use App\Http\Controllers\Admin\KepegawaianController;
 use App\Http\Controllers\Admin\SidikJariController;
+use App\Http\Controllers\Admin\CutoffController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -84,6 +85,11 @@ Route::middleware(['auth', 'admin'])
 
         // Rekap logbook per instalasi dan pegawai
         Route::get('/rekap', [RekapLogbookController::class, 'index'])->name('rekap.index');
+        Route::get('/cutoff', [CutoffController::class, 'index'])->name('cutoff.index');
+        Route::post('/cutoff', [CutoffController::class, 'store'])->name('cutoff.store');
+        Route::get('/cutoff/tarik', [CutoffController::class, 'tarik'])->name('cutoff.tarik');
+        Route::get('/cutoff/{periode}/excel', [CutoffController::class, 'excel'])->name('cutoff.excel');
+        Route::delete('/cutoff/{periode}', [CutoffController::class, 'destroy'])->name('cutoff.destroy');
         Route::get('/rekap/pegawai/{user}/excel', [RekapLogbookController::class, 'excel'])->name('rekap.pegawai.excel');
         Route::get('/rekap/pegawai/{user}', [RekapLogbookController::class, 'pegawai'])->name('rekap.pegawai');
 

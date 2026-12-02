@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreLogbookRequest;
 use App\Models\Holiday;
+use App\Models\CutoffPeriod;
 use App\Models\FingerprintLog;
 use App\Models\Logbook;
 use App\Models\LogbookAccessOverride;
@@ -74,6 +75,14 @@ class LogbookController extends Controller
         [$mulaiKalender, $akhirKalender] = $this->rentangKalender();
         $mulaiMonitoring = now(FingerprintLog::TZ_TAMPIL)->subMonths((int) config('tardiness.periode_insentif_bulan', 3) - 1)->startOfMonth()->copy();
 
+        // Reset per cut off: monitoring absensi hanya menampilkan periode terbaru yang disimpan HC.
+        $periodeCutoff = CutoffPeriod::terbaru();
+        $akhirMonitoring = $akhirKalender;
+        if ($periodeCutoff) {
+            $mulaiMonitoring = Carbon::parse($periodeCutoff->tanggal_mulai->toDateString(), FingerprintLog::TZ_TAMPIL)->startOfDay();
+            $akhirMonitoring = Carbon::parse($periodeCutoff->tanggal_akhir->toDateString(), FingerprintLog::TZ_TAMPIL)->startOfDay();
+        }
+
         $kalender = $this->dataKalender($mulaiKalender, $akhirKalender);
         $libur = $this->dataLibur($mulaiKalender, $akhirKalender);
         $shiftHarianPerTanggal = $logbooks
@@ -83,7 +92,7 @@ class LogbookController extends Controller
         $monitoringAbsensi = collect();
         if (Auth::user()->fingerprint_id) {
             $awalUtc = $mulaiMonitoring->copy()->startOfDay()->utc();
-            $akhirUtc = $akhirKalender->copy()->endOfDay()->utc();
+            $akhirUtc = $akhirMonitoring->copy()->endOfDay()->utc();
             $logs = FingerprintLog::query()
                 ->where('fingerprint_id', Auth::user()->fingerprint_id)
                 ->whereIn('punch_state', [0, 1, 4, 5])
@@ -142,7 +151,7 @@ class LogbookController extends Controller
             ->where('user_id', Auth::id())
             ->whereIn('jenis', [Logbook::HARIAN, Logbook::LEMBUR, Logbook::ONCALL])
             ->whereDate('tanggal', '>=', $mulaiMonitoring->toDateString())
-            ->whereDate('tanggal', '<=', $akhirKalender->toDateString())
+            ->whereDate('tanggal', '<=', $akhirMonitoring->toDateString())
             ->get(['tanggal', 'jenis', 'status', 'jam_mulai', 'jam_selesai'])
             ->map(function (Logbook $item) {
                 $mulai = $item->jam_mulai ? Carbon::parse($item->jam_mulai) : null;
@@ -187,6 +196,8 @@ class LogbookController extends Controller
             'monitoringInput',
             'mulaiKalender',
             'mulaiMonitoring',
+            'periodeCutoff',
+            'akhirMonitoring',
             'akhirKalender',
             'libur',
             'notifikasiStatus'

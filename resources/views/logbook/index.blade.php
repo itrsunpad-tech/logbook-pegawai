@@ -996,9 +996,12 @@
                 @endforeach
             </div>
             <div class="lb-card">
+            @if ($periodeCutoff)
+                <p style="margin:0 0 10px;color:#60728b;font-size:12px;">Periode cut off: <strong>{{ $periodeCutoff->label() }}</strong>. Data di luar periode ini tidak ditampilkan di sini.</p>
+            @endif
             <div class="lb-monitor-filters">
-                <label>Dari tanggal<input type="date" id="monitor-dari" value="{{ $mulaiMonitoring->format('Y-m-d') }}"></label>
-                <label>Sampai tanggal<input type="date" id="monitor-sampai" value="{{ $akhirKalender->format('Y-m-d') }}"></label>
+                <label>Dari tanggal<input type="date" id="monitor-dari" min="{{ $mulaiMonitoring->format('Y-m-d') }}" value="{{ $mulaiMonitoring->format('Y-m-d') }}"></label>
+                <label>Sampai tanggal<input type="date" id="monitor-sampai" max="{{ $akhirMonitoring->format('Y-m-d') }}" value="{{ $akhirMonitoring->format('Y-m-d') }}"></label>
                 <label>Status<select id="monitor-status"><option value="">Semua status</option><option>Tepat waktu</option><option>Terlambat</option><option>Tidak tercatat</option><option>Jadwal belum diatur</option></select></label>
                 <span class="lb-monitor-summary" id="monitor-summary"></span>
             </div>
