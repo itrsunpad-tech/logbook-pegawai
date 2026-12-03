@@ -124,39 +124,9 @@ class WorkSchedule
         }
 
         $waktu = $waktuTap->copy()->setTimezone(FingerprintLog::TZ_TAMPIL);
-        $menitTap = ($waktu->hour * 60) + $waktu->minute;
-        $toleransi = (int) config('work_schedules.toleransi_menit', 60);
-        $cocokDalamShift = [];
-        $cocokSebelumShift = [];
-
-        foreach ($jadwal as $shift) {
-            $mulai = self::menit($shift->jam_mulai);
-            $selesai = self::menit($shift->jam_selesai);
-            if ($selesai <= $mulai) $selesai += 1440;
-
-            $elapsed = ($menitTap - $mulai + 1440) % 1440;
-            $durasi = $selesai - $mulai;
-            if ($elapsed < $durasi) {
-                $cocokDalamShift[] = [$elapsed, $shift];
-                continue;
-            }
-
-            $lebihAwal = ($mulai - $menitTap + 1440) % 1440;
-            if ($lebihAwal > 0 && $lebihAwal <= $toleransi) {
-                $cocokSebelumShift[] = [$lebihAwal, $shift];
-            }
-        }
-
-        if ($cocokDalamShift !== []) {
-            usort($cocokDalamShift, fn ($a, $b) => $a[0] <=> $b[0]);
-            return $cocokDalamShift[0][1];
-        }
-
-        if ($cocokSebelumShift !== []) {
-            usort($cocokSebelumShift, fn ($a, $b) => $a[0] <=> $b[0]);
-            return $cocokSebelumShift[0][1];
-        }
-
+        // Gunakan satu aturan pemilihan untuk semua jadwal yang sudah dipetakan
+        // ke pegawai. Jika tap berada di akhir shift sebelumnya sekaligus masuk
+        // toleransi shift berikutnya, pilih jadwal dengan jam mulai terdekat.
         return self::cocokkanDariTap($user, $waktu, $jadwal);
     }
 

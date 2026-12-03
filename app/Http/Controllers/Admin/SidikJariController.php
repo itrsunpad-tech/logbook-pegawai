@@ -220,6 +220,15 @@ class SidikJariController extends Controller
             ->get(['user_id', 'tanggal'])
             ->mapWithKeys(fn (Logbook $logbook) => [$logbook->user_id.'|'.$logbook->tanggal->toDateString() => true])
             ->all();
+        $shiftHarianTersimpan = Logbook::query()
+            ->with('shift')
+            ->whereIn('user_id', $userIds)
+            ->whereIn('tanggal', $tanggal)
+            ->where('jenis', Logbook::HARIAN)
+            ->get()
+            ->filter(fn (Logbook $logbook) => ! $logbook->is_cuti && ! $logbook->is_izin_sakit && $logbook->shift?->is_kerja)
+            ->mapWithKeys(fn (Logbook $logbook) => [$logbook->user_id.'|'.$logbook->tanggal->toDateString() => $logbook->shift])
+            ->all();
 
         $jadwalPerUser = [];
         $aksiReset = [];
@@ -228,7 +237,8 @@ class SidikJariController extends Controller
             $user = $tapPegawai->first()->user;
             $jadwalPerUser[$userId] = WorkSchedule::jadwalKerja($user);
             foreach (WorkSchedule::kelompokkanTapPerHari($tapPegawai, $user) as $tanggalHarian => $tapHarian) {
-                $pemetaan = WorkSchedule::petakanCheckInCheckOut($user, $tapHarian, null, $jadwalPerUser[$userId]);
+                $shiftTersimpan = $shiftHarianTersimpan[$userId.'|'.$tanggalHarian] ?? null;
+                $pemetaan = WorkSchedule::petakanCheckInCheckOut($user, $tapHarian, $shiftTersimpan, $jadwalPerUser[$userId]);
                 $tapAbsensi = $tapHarian->filter(fn (FingerprintLog $tap) => in_array((int) $tap->punch_state, [0, 1], true));
                 $dataReset = [
                     'user_id' => $userId,

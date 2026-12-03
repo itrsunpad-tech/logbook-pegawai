@@ -8,7 +8,8 @@
     .co-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
     .co-title { color:#16243a; font-size:20px; font-weight:800; }
     .co-sub { margin-top:4px; color:#60728b; font-size:13px; }
-    .co-back { color:#145bd7; font-size:13px; font-weight:700; text-decoration:none; }
+    .co-back { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:8px 13px; border:1px solid #145bd7; border-radius:9px; background:#145bd7; color:#fff; font-size:12px; font-weight:700; text-decoration:none; white-space:nowrap; }
+    .co-back:hover { border-color:#0f4db8; background:#0f4db8; color:#fff; }
     .co-card { padding:16px 18px; border:1px solid #d5e1f0; border-radius:14px; background:#fff; }
     .co-card-title { margin-bottom:10px; color:#16243a; font-size:14px; font-weight:800; }
     .co-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; align-items:end; }

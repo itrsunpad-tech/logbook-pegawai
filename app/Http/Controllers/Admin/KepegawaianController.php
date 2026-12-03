@@ -44,7 +44,7 @@ class KepegawaianController extends Controller
                     ->orWhere('fingerprint_id', $kata);
             }))
             ->orderBy('name')
-            ->simplePaginate(20)
+            ->paginate(20)
             ->withQueryString();
 
         $jumlah = [

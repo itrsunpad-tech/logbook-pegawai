@@ -5,7 +5,75 @@
 @section('content')
 @include('admin.kepegawaian._styles')
 
-<div class="kp-page">
+@push('styles')
+<style>
+    .kp-index { max-width: 1200px; gap: 16px; }
+    .kp-index .kp-head { align-items: flex-start; }
+    .kp-index .kp-title { font-size: 20px; }
+    .kp-index .kp-sub { color: #6b778a; font-size: 12px; }
+    .kp-index .kp-back {
+        min-height: 38px; padding: 8px 13px; border: 1px solid #0b57d0;
+        border-radius: 11px; background: #0b57d0; color: #fff;
+    }
+    .kp-index .kp-back:hover { border-color: #0848b0; background: #0848b0; color: #fff; }
+    .kp-index .kp-pills { gap: 8px; }
+    .kp-index .kp-pill { border-color: #dde4ee; background: #fff; color: #41536f; }
+    .kp-index .kp-pill b { color: #6b778a; }
+    .kp-index .kp-pill.is-active { border-color: #2f7bf0; background: #eef4ff; color: #0b57d0; }
+    .kp-index .kp-pill.is-active b { color: #0b57d0; }
+    .kp-index .kp-search { gap: 10px; }
+    .kp-index .kp-search-field { position: relative; flex: 1; min-width: 0; }
+    .kp-index .kp-search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #8795aa; pointer-events: none; }
+    .kp-index .kp-search .lb-input {
+        width: 100%; height: 42px; padding: 0 14px 0 42px; border: 1px solid #d9e2ef;
+        border-radius: 12px; box-sizing: border-box;
+    }
+    .kp-index .kp-btn { height: 42px; min-width: 74px; padding: 0 20px; border-radius: 12px; background: #0b57d0; }
+    .kp-index .kp-list {
+        overflow: hidden; border: 1px solid #e6ebf3; border-radius: 18px;
+        background: #fff; box-shadow: 0 6px 18px rgba(42,59,90,.05);
+    }
+    .kp-index .kp-row {
+        min-height: 58px; padding: 11px 18px; box-sizing: border-box;
+        border: 0; border-bottom: 1px solid #eef2f7; border-radius: 0; box-shadow: none;
+        transition: background .15s ease;
+    }
+    .kp-index .kp-row:last-child { border-bottom: 0; }
+    .kp-index a.kp-row:hover { border-color: #eef2f7; background: #f8fafd; }
+    .kp-index a.kp-row:focus-visible { position: relative; z-index: 1; outline: 2px solid #2f7bf0; outline-offset: -2px; }
+    .kp-index .kp-avatar { width: 36px; height: 36px; background: #e8f0fd; color: #2b6cd4; font-size: 12px; }
+    .kp-index .kp-name { font-size: 13px; }
+    .kp-index .kp-meta { color: #6b778a; font-size: 12px; }
+    .kp-index .kp-access { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; white-space: nowrap; }
+    .kp-index .kp-access--ok { color: #116b3a; font-size: 11.5px; font-weight: 600; }
+    .kp-index .kp-access--wait { padding: 5px 9px; border-radius: 999px; background: #fff4d1; color: #8a5a00; font-size: 11px; font-weight: 600; }
+    .kp-index .kp-row-arrow { margin-left: 14px; color: #94a3b8; }
+    .kp-index .kp-pager { align-items: center; padding: 0 4px; }
+    .kp-index .kp-pager-summary { color: #6b778a; font-size: 12px; }
+    .kp-index nav.kp-pagination { display: flex; align-items: center; justify-content: flex-end; }
+    .kp-index .kp-pagination .kp-pagination-links { display: flex; align-items: center; gap: 5px; }
+    .kp-index .kp-pagination a, .kp-index .kp-pagination span.kp-page {
+        display: inline-flex; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box;
+        align-items: center; justify-content: center; border: 1px solid #d9e2ef; border-radius: 8px;
+        background: #fff; color: #41536f; font-size: 12px; text-decoration: none;
+    }
+    .kp-index .kp-pagination a:hover { background: #f8fafd; }
+    .kp-index .kp-pagination .kp-page.is-active { border-color: #0b57d0; background: #0b57d0; color: #fff; }
+    .kp-index .kp-pagination .kp-page.is-disabled { color: #94a3b8; }
+    .kp-index .kp-pagination .kp-ellipsis { min-width: 18px; text-align: center; color: #6b778a; }
+    @media (max-width: 640px) {
+        .kp-index .kp-row { flex-wrap: wrap; gap: 8px 10px; padding: 12px 14px; }
+        .kp-index .kp-row-main { flex: 1 1 calc(100% - 58px); }
+        .kp-index .kp-access { margin-left: 46px; }
+        .kp-index .kp-row-arrow { margin-left: auto; }
+        .kp-index .kp-pager { align-items: flex-start; flex-direction: column; }
+        .kp-index nav.kp-pagination { width: 100%; justify-content: flex-start; }
+        .kp-index .kp-pagination .kp-pagination-links { flex-wrap: wrap; }
+    }
+</style>
+@endpush
+
+<div class="kp-page kp-index">
 
     <div class="kp-head">
         <div>
@@ -13,7 +81,7 @@
             <p class="kp-sub">{{ $jumlah['semua'] }} orang terdaftar di sistem</p>
         </div>
 
-        <a href="{{ route('admin.dashboard') }}" class="kp-back">&larr; Dashboard</a>
+        <a href="{{ route('admin.dashboard') }}" class="kp-back"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Dashboard</a>
     </div>
 
     {{-- Filter: status email & unit --}}
@@ -39,55 +107,37 @@
     {{-- Pencarian --}}
     <form method="GET" action="{{ route('admin.kepegawaian.index') }}" class="kp-search">
         <input type="hidden" name="status" value="{{ $status }}">
-        <input type="text" name="q" value="{{ request('q') }}" class="lb-input"
-               placeholder="Cari nama, email, unit, instalasi, jabatan, atau ID mesin...">
+        <div class="kp-search-field">
+            <i class="fa-solid fa-magnifying-glass kp-search-icon" aria-hidden="true"></i>
+            <input type="text" name="q" value="{{ request('q') }}" class="lb-input"
+                   placeholder="Cari nama, email, unit, instalasi, jabatan, atau ID mesin...">
+        </div>
         <button type="submit" class="kp-btn">Cari</button>
     </form>
 
     {{-- Daftar pegawai --}}
-    @forelse ($pegawai as $p)
-        <a href="{{ route('admin.kepegawaian.show', $p) }}" class="lb-card kp-row">
-            <div class="kp-avatar">{{ $p->inisial() }}</div>
-
-            <div class="kp-row-main">
-                <div class="kp-name">{{ $p->name }}</div>
-                <div class="kp-meta">
-                    {{ $p->employee_instalasi ?: 'Instalasi belum diisi' }}
+    <div class="kp-list">
+        @forelse ($pegawai as $p)
+            <a href="{{ route('admin.kepegawaian.show', $p) }}" class="kp-row">
+                <div class="kp-avatar">{{ $p->inisial() }}</div>
+                <div class="kp-row-main">
+                    <div class="kp-name">{{ $p->name }}</div>
+                    <div class="kp-meta">{{ $p->employee_jabatan ?: ($p->employee_unit ?: ($p->employee_instalasi ?: 'Jabatan/unit belum diisi')) }}</div>
                 </div>
-            </div>
 
-            @if ($p->isAdmin())
-                <span class="kp-chip kp-chip--admin">Admin</span>
-            @endif
-
-            @if ($p->email)
-                <span class="kp-chip kp-chip--ok">Bisa login</span>
-            @else
-                <span class="kp-chip kp-chip--wait">Belum ada email</span>
-            @endif
-        </a>
-    @empty
-        <div class="lb-card">
+                @if ($p->email)
+                    <span class="kp-access kp-access--ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Bisa login</span>
+                @else
+                    <span class="kp-access kp-access--wait"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Belum ada email</span>
+                @endif
+                <i class="fa-solid fa-chevron-right kp-row-arrow" aria-hidden="true"></i>
+            </a>
+        @empty
             <div class="kp-empty">Tidak ada pegawai yang cocok.</div>
-        </div>
-    @endforelse
+        @endforelse
+    </div>
 
-    {{-- Halaman sebelumnya / berikutnya --}}
-    @if ($pegawai->hasPages())
-        <div class="kp-pager">
-            @if ($pegawai->onFirstPage())
-                <span class="is-off">&laquo; Sebelumnya</span>
-            @else
-                <a href="{{ $pegawai->previousPageUrl() }}">&laquo; Sebelumnya</a>
-            @endif
-
-            @if ($pegawai->hasMorePages())
-                <a href="{{ $pegawai->nextPageUrl() }}">Berikutnya &raquo;</a>
-            @else
-                <span class="is-off">Berikutnya &raquo;</span>
-            @endif
-        </div>
-    @endif
+    {{ $pegawai->onEachSide(2)->links('vendor.pagination.kepegawaian') }}
 
 </div>
 @endsection

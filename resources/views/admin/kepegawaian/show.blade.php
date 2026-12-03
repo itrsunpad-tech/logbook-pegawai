@@ -4,10 +4,15 @@
 
 @section('content')
 @include('admin.kepegawaian._styles')
+@push('styles')
+<style>
+    .kp-show-head { justify-content: flex-end; }
+</style>
+@endpush
 
 <div class="kp-page">
 
-    <div class="kp-head">
+    <div class="kp-head kp-show-head">
         <a href="{{ route('admin.kepegawaian.index') }}" class="kp-back">&larr; Daftar pegawai</a>
     </div>
 
