@@ -196,6 +196,74 @@ class SidikJariController extends Controller
     }
 
     /**
+     * Balik status satu tap Masuk <-> Pulang. Pengelompokan hari, check-in/check-out, dan
+     * keterlambatan dihitung ulang dari status baru, termasuk untuk shift yang melewati tengah malam.
+     */
+    public function ubahStatus(Request $request)
+    {
+        $data = $request->validate([
+            'log_id' => ['required', 'integer'],
+        ]);
+
+        $log = FingerprintLog::query()->with('user')->findOrFail($data['log_id']);
+        $user = $log->user;
+        $statusLama = (int) $log->punch_state;
+
+        if (! $user) {
+            return back()->with('error', 'Pegawai untuk tap ini belum terdaftar.');
+        }
+        if (! in_array($statusLama, [0, 1], true)) {
+            return back()->with('error', 'Hanya tap Masuk atau Pulang yang dapat diubah statusnya.');
+        }
+
+        $sebelum = $this->petaMasukUtama($user, $log);
+
+        DB::transaction(function () use ($log, $statusLama, $user, $sebelum) {
+            $log->forceFill(['punch_state' => $statusLama === 0 ? 1 : 0])->save();
+
+            // Izin buka logbook hanya berlaku untuk keterlambatan check-in lama. Jika check-in
+            // utama suatu hari berubah, izin untuk hari itu dihitung ulang dan dihapus.
+            $sesudah = $this->petaMasukUtama($user, $log);
+            $tanggalBerubah = collect(array_keys($sebelum + $sesudah))
+                ->filter(fn ($tanggal) => ($sebelum[$tanggal] ?? null) !== ($sesudah[$tanggal] ?? null))
+                ->values()
+                ->all();
+
+            if ($tanggalBerubah) {
+                LogbookAccessOverride::query()
+                    ->where('user_id', $user->id)
+                    ->whereIn('tanggal', $tanggalBerubah)
+                    ->delete();
+            }
+        });
+
+        $waktu = $log->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i');
+        $dari = $statusLama === 0 ? 'Masuk' : 'Pulang';
+        $menjadi = $statusLama === 0 ? 'Pulang' : 'Masuk';
+
+        return back()->with('success', "Tap {$waktu} {$user->name} diubah dari {$dari} menjadi {$menjadi}.");
+    }
+
+    /** Peta tanggal kerja => id tap Masuk utama, dengan konteks dua hari di kiri-kanan tap. */
+    private function petaMasukUtama(User $user, FingerprintLog $log): array
+    {
+        $tanggal = $log->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL);
+        $logs = FingerprintLog::query()
+            ->where('fingerprint_id', $log->fingerprint_id)
+            ->whereIn('punch_state', [0, 1])
+            ->whereBetween('punched_at', [
+                $tanggal->copy()->subDays(2)->startOfDay()->utc(),
+                $tanggal->copy()->addDays(2)->endOfDay()->utc(),
+            ])
+            ->orderBy('punched_at')
+            ->get();
+
+        return WorkSchedule::kelompokkanTapPerHari($logs, $user)
+            ->map(fn ($tapHarian) => WorkSchedule::petakanCheckInCheckOut($user, $tapHarian)['masuk']?->id)
+            ->all();
+    }
+
+    /**
      * Bentuk data satu tap untuk ditampilkan (waktu dikonversi ke WIB).
      */
     private function barisKumpulan(EloquentCollection $logs): array
@@ -233,12 +301,14 @@ class SidikJariController extends Controller
         $jadwalPerUser = [];
         $aksiReset = [];
         $shiftPerTap = [];
+        $masukUtama = [];
         foreach ($logs->filter(fn (FingerprintLog $log) => $log->user !== null)->groupBy(fn (FingerprintLog $log) => $log->user->id) as $userId => $tapPegawai) {
             $user = $tapPegawai->first()->user;
             $jadwalPerUser[$userId] = WorkSchedule::jadwalKerja($user);
             foreach (WorkSchedule::kelompokkanTapPerHari($tapPegawai, $user) as $tanggalHarian => $tapHarian) {
                 $shiftTersimpan = $shiftHarianTersimpan[$userId.'|'.$tanggalHarian] ?? null;
                 $pemetaan = WorkSchedule::petakanCheckInCheckOut($user, $tapHarian, $shiftTersimpan, $jadwalPerUser[$userId]);
+                $masukUtamaId = $pemetaan['masuk']?->id;
                 $tapAbsensi = $tapHarian->filter(fn (FingerprintLog $tap) => in_array((int) $tap->punch_state, [0, 1], true));
                 $dataReset = [
                     'user_id' => $userId,
@@ -250,28 +320,34 @@ class SidikJariController extends Controller
                 foreach ($tapAbsensi as $tap) {
                     $aksiReset[$tap->id] = $dataReset;
                     $shiftPerTap[$tap->id] = $pemetaan['shift'];
+                    $masukUtama[$tap->id] = $tap->id === $masukUtamaId;
                 }
             }
         }
 
-        return $logs->map(function (FingerprintLog $log) use ($aksesTerbuka, $logbookTerkirim, $shiftPerTap, $aksiReset) {
+        return $logs->map(function (FingerprintLog $log) use ($aksesTerbuka, $logbookTerkirim, $shiftPerTap, $aksiReset, $masukUtama) {
             return $this->baris(
                 $log,
                 $aksesTerbuka,
                 $logbookTerkirim,
                 $shiftPerTap[$log->id] ?? null,
                 $aksiReset[$log->id] ?? null,
+                $masukUtama[$log->id] ?? false,
             );
         })->all();
     }
 
-    private function baris(FingerprintLog $log, array $aksesTerbuka = [], array $logbookTerkirim = [], ?Shift $shiftTap = null, ?array $aksiReset = null): array
+    private function baris(FingerprintLog $log, array $aksesTerbuka = [], array $logbookTerkirim = [], ?Shift $shiftTap = null, ?array $aksiReset = null, bool $masukUtama = false): array
     {
         $waktu = $log->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL);
         $disimpanPada = $log->created_at?->copy()->setTimezone(FingerprintLog::TZ_TAMPIL) ?? $waktu;
         $user = $log->user;
         $absensi = $log->labelAbsensi();
-        $isCheckIn = (int) $log->punch_state === 0;
+        $isMasuk = (int) $log->punch_state === 0;
+        // Hanya tap Masuk pertama pada hari kerja itu yang dihitung sebagai check-in. Tap Masuk
+        // berikutnya (mis. pegawai lupa menekan Pulang) tidak boleh terlambat atau mengunci logbook.
+        $isCheckIn = $isMasuk && $masukUtama;
+        $masukGanda = $isMasuk && ! $masukUtama && $user !== null && $aksiReset !== null;
         $shift = $isCheckIn ? $shiftTap : null;
         $menitTerlambat = $isCheckIn ? WorkSchedule::menitTerlambat($waktu, $shift) : 0;
         $tingkatTerlambat = WorkSchedule::tingkatTerlambat($menitTerlambat);
@@ -300,6 +376,8 @@ class SidikJariController extends Controller
             'logbook_terkunci' => $logbookTerkunci,
             'akses_logbook_dibuka' => (bool) ($isCheckIn && $aksesDibuka),
             'reset_absensi' => $aksiReset,
+            'masuk_ganda' => $masukGanda,
+            'dapat_toggle' => $user !== null && in_array((int) $log->punch_state, [0, 1], true),
             'logbook_status' => ! $isCheckIn ? '—' : ($logbookSudahDikirim
                 ? 'Sudah dikirim'
                 : ($logbookTerkunci

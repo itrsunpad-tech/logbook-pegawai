@@ -119,6 +119,9 @@ Route::middleware(['auth', 'admin'])
         Route::post('/sidik-jari/reset-waktu', [SidikJariController::class, 'resetWaktu'])
             ->name('sidik-jari.reset-waktu');
 
+        Route::post('/sidik-jari/ubah-status', [SidikJariController::class, 'ubahStatus'])
+            ->name('sidik-jari.ubah-status');
+
         // ACC logbook
         Route::get('/logbook', [AdminLogbookController::class, 'index'])
             ->name('logbook.index');
@@ -146,4 +149,3 @@ Route::middleware(['auth', 'admin'])
         Route::patch('/kepegawaian/{user}/perbankan', [KepegawaianController::class, 'updatePerbankan'])
             ->name('kepegawaian.update-perbankan');
     });
-

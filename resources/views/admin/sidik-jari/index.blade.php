@@ -186,8 +186,8 @@
         .sj-filter input,.sj-filter select { box-sizing:border-box; width:100%; min-width:0; height:38px; padding:0 10px; border:1px solid #d3deee; border-radius:8px; background:#fff; color:var(--text-dark); font:inherit; font-size:12px; }
         .sj-filter input:focus,.sj-filter select:focus { outline:0; border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
         .sj-table-card { overflow:hidden; }
-        .sj-table-wrap { width:100%; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
-        .sj-table { width:100%; min-width:1338px; table-layout:fixed; border-collapse:separate; border-spacing:0; }
+        .sj-table-wrap { width:100%; overflow-x:auto; }
+        .sj-table { width:100%; min-width:1360px; table-layout:fixed; border-collapse:collapse; }
         .sj-table th { padding:12px 14px; border-bottom:1px solid var(--border); background:#f8fafc; color:var(--muted); font-size:10px; text-align:left; white-space:nowrap; }
         .sj-table td { padding:12px 14px; border-bottom:1px solid #e8edf4; color:var(--text-dark); font-size:12px; vertical-align:middle; }
         .sj-table tbody tr:last-child td { border-bottom:0; }
@@ -195,23 +195,17 @@
         .sj-table tbody tr.is-new { background:#eaf7fc; }
         .sj-table tbody tr.is-new td:first-child { box-shadow:inset 3px 0 #16a6c7; }
         .sj-new-badge { display:inline-flex; vertical-align:middle; margin-left:5px; padding:2px 5px; border-radius:4px; background:#d8f1f7; color:#087c98; font-size:8px; font-weight:800; line-height:1.2; }
-        .sj-table th:nth-child(1),.sj-table td:nth-child(1) { width:110px; min-width:110px; }
-        .sj-table th:nth-child(2),.sj-table td:nth-child(2) { width:95px; min-width:95px; }
-        .sj-table th:nth-child(3),.sj-table td:nth-child(3) { width:240px; min-width:240px; }
-        .sj-table th:nth-child(4),.sj-table td:nth-child(4) { width:180px; min-width:180px; }
-        .sj-table th:nth-child(5),.sj-table td:nth-child(5) { width:72px; min-width:72px; }
+        .sj-table th:nth-child(1),.sj-table td:nth-child(1) { width:90px; }
+        .sj-table th:nth-child(2),.sj-table td:nth-child(2) { width:78px; }
+        .sj-table th:nth-child(3),.sj-table td:nth-child(3) { width:19%; }
+        .sj-table th:nth-child(4),.sj-table td:nth-child(4) { width:15%; }
+        .sj-table th:nth-child(5),.sj-table td:nth-child(5) { width:68px; }
         .sj-table th:nth-child(6),.sj-table td:nth-child(6) { width:115px; }
-        .sj-table th:nth-child(7),.sj-table td:nth-child(7),.sj-table th:nth-child(8),.sj-table td:nth-child(8),.sj-table th:nth-child(9),.sj-table td:nth-child(9) { text-align:center; white-space:nowrap; }
-        .sj-table th:nth-child(7),.sj-table td:nth-child(7) { width:105px; min-width:105px; }
-        .sj-table th:nth-child(8),.sj-table td:nth-child(8) { width:245px; }
+        .sj-table th:nth-child(7),.sj-table td:nth-child(7),.sj-table th:nth-child(8),.sj-table td:nth-child(8),.sj-table th:nth-child(9),.sj-table td:nth-child(9),.sj-table th:nth-child(10),.sj-table td:nth-child(10) { text-align:center; white-space:nowrap; }
+        .sj-table th:nth-child(7),.sj-table td:nth-child(7) { width:94px; }
+        .sj-table th:nth-child(8),.sj-table td:nth-child(8) { width:96px; }
+        .sj-table th:nth-child(9),.sj-table td:nth-child(9) { width:215px; }
         .sj-table td:nth-child(3),.sj-table td:nth-child(4) { overflow-wrap:anywhere; }
-        .sj-table th:nth-child(-n+3),.sj-table td:nth-child(-n+3) { position:sticky; z-index:2; background:#fff; }
-        .sj-table th:nth-child(1),.sj-table td:nth-child(1) { left:0; }
-        .sj-table th:nth-child(2),.sj-table td:nth-child(2) { left:110px; }
-        .sj-table th:nth-child(3),.sj-table td:nth-child(3) { left:205px; }
-        .sj-table thead th:nth-child(-n+3) { z-index:4; background:#f8fafc; }
-        .sj-table tbody tr:hover td:nth-child(-n+3) { background:#f8faff; }
-        .sj-table tbody tr.is-new td:nth-child(-n+3) { background:#eaf7fc; }
         .sj-table-time { font-variant-numeric:tabular-nums; white-space:nowrap; }
         .sj-correction-note { display:table; margin:3px auto 0; padding:2px 6px; border-radius:999px; background:#fef3c7; color:#92400e; font-size:9px; font-weight:700; }
         .sj-table-name { font-weight:700; }
@@ -227,7 +221,7 @@
         .sj-status-pill--late-2 { background:#fff7df; color:#9a6700; }
         .sj-status-pill--late-3 { background:#fee2e2; color:#b91c1c; }
         .sj-table-action { text-align:center !important; }
-        .sj-table th:nth-child(9),.sj-table td:nth-child(9) { width:166px; }
+        .sj-table th:nth-child(10),.sj-table td:nth-child(10) { width:166px; }
         #sj-page-size { width:74px; min-width:74px; height:32px; padding:0 7px; font-size:11px; }
         .sj-table-empty { padding:34px 12px !important; color:var(--muted) !important; text-align:center; }
         .sj-table-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 14px; border-top:1px solid var(--border); }
@@ -249,6 +243,12 @@
         .sj-action-button--open:disabled { opacity:.5; cursor:not-allowed; }
         .sj-action-button--reset { border-color:#d5deeb; background:#fff; color:#52647e; }
         .sj-action-button--reset:hover { border-color:#aab8cc; background:#f8fafc; color:#34445d; }
+        .sj-toggle { position:relative; flex:0 0 auto; width:44px; height:22px; padding:0; border:1px solid #9bdbe6; border-radius:999px; background:#d8f1f7; cursor:pointer; transition:background .15s,border-color .15s; }
+        .sj-toggle-knob { position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#0ea5b7; transition:transform .15s,background .15s; }
+        .sj-toggle.is-out { border-color:#cdbdf0; background:#ece5fb; }
+        .sj-toggle.is-out .sj-toggle-knob { transform:translateX(22px); background:#805ad5; }
+        .sj-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+        .sj-status-pill--dup { background:#fef3c7; color:#92400e; }
         .sj-table-actions { display:flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
         .sj-dialog { width:min(420px,calc(100% - 28px)); margin:auto; padding:22px; border:1px solid var(--border); border-radius:16px; color:var(--text-dark); box-shadow:0 24px 70px rgba(15,23,42,.28); }
         .sj-dialog::backdrop { background:rgba(15,23,42,.48); }
@@ -269,23 +269,7 @@
 
         @media (min-width:600px) and (max-width:999px) { .sj-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media (min-width:1000px) and (max-width:1399px) { .sj-filters { grid-template-columns:repeat(4,minmax(0,1fr)); } }
-        @media (max-width:640px) {
-            .sj-filters { grid-template-columns:minmax(0,1fr); }
-            .sj-filter { white-space:normal; }
-            .sj-head-actions { flex-wrap:wrap; justify-content:flex-end; }
-            .sj-stats { grid-template-columns:minmax(0,1fr); }
-            .sj-table-footer { align-items:flex-start; flex-direction:column; }
-            .sj-pagination { align-self:flex-end; }
-            .sj-table { min-width:1080px; }
-            .sj-table th:nth-child(1),.sj-table td:nth-child(1) { width:90px; min-width:90px; }
-            .sj-table th:nth-child(2),.sj-table td:nth-child(2) { width:78px; min-width:78px; }
-            .sj-table th:nth-child(3),.sj-table td:nth-child(3) { width:190px; min-width:190px; }
-            .sj-table th:nth-child(4),.sj-table td:nth-child(4) { width:145px; min-width:145px; }
-            .sj-table th:nth-child(-n+3),.sj-table td:nth-child(-n+3) { position:static; left:auto; z-index:auto; background:inherit; box-shadow:none; }
-            .sj-table thead th:nth-child(-n+3) { background:#f8fafc; }
-            .sj-table tbody tr:hover td:nth-child(-n+3) { background:#f8faff; }
-            .sj-table tbody tr.is-new td:nth-child(-n+3) { background:#eaf7fc; }
-        }
+        @media (max-width:599px) { .sj-filters { grid-template-columns:minmax(0,1fr); } .sj-filter { white-space:normal; } .sj-head-actions { flex-wrap:wrap; justify-content:flex-end; } .sj-stats { grid-template-columns:minmax(0,1fr); } .sj-table-footer { align-items:flex-start; flex-direction:column; } .sj-pagination { align-self:flex-end; } }
 
         .sj-empty {
             padding: 28px 12px;
@@ -358,7 +342,7 @@
         <div class="lb-card sj-table-card">
             <div class="sj-table-wrap">
                 <table class="sj-table">
-                    <thead><tr><th>Tanggal</th><th>Waktu</th><th>Pegawai</th><th>Unit</th><th>ID mesin</th><th>Metode</th><th>Status</th><th>Logbook</th><th class="sj-table-action">Aksi</th></tr></thead>
+                    <thead><tr><th>Tanggal</th><th>Waktu</th><th>Pegawai</th><th>Unit</th><th>ID mesin</th><th>Metode</th><th>Status</th><th>Update status</th><th>Logbook</th><th class="sj-table-action">Aksi</th></tr></thead>
                     <tbody id="sj-table-body"></tbody>
                 </table>
             </div>
@@ -403,6 +387,17 @@
         </form>
     </dialog>
 
+    <dialog class="sj-dialog" id="sj-toggle-dialog" aria-labelledby="sj-toggle-title">
+        <form method="POST" action="{{ route('admin.sidik-jari.ubah-status') }}">
+            @csrf
+            <input type="hidden" name="log_id" id="sj-toggle-log-id">
+            <h2 id="sj-toggle-title">Ubah status tap?</h2>
+            <p>Status pada data fingerprint akan diperbarui langsung. Pengelompokan hari dan keterlambatan dihitung ulang.</p>
+            <div class="sj-dialog-detail"><strong id="sj-toggle-name"></strong><span id="sj-toggle-time"></span><span id="sj-toggle-change"></span></div>
+            <div class="sj-dialog-actions"><button type="button" class="sj-dialog-button" id="sj-toggle-cancel">Batal</button><button type="submit" class="sj-dialog-button sj-dialog-button--primary">Ubah status</button></div>
+        </form>
+    </dialog>
+
     </div>
 
     <script>
@@ -410,7 +405,7 @@
  const app=document.getElementById('sj-app'), tableBody=document.getElementById('sj-table-body'), pagination=document.getElementById('sj-pagination');
  const URL_TERBARU=app.dataset.url, JEDA_MS=3000;
  const dot=document.getElementById('sj-dot'), statusText=document.getElementById('sj-status-text'), totalEl=document.getElementById('sj-total'), unikEl=document.getElementById('sj-unik');
- const unlockDialog=document.getElementById('sj-unlock-dialog'), resetDialog=document.getElementById('sj-reset-dialog'), searchInput=document.getElementById('sj-search-input'), listCount=document.getElementById('sj-list-count');
+ const unlockDialog=document.getElementById('sj-unlock-dialog'), resetDialog=document.getElementById('sj-reset-dialog'), toggleDialog=document.getElementById('sj-toggle-dialog'), searchInput=document.getElementById('sj-search-input'), listCount=document.getElementById('sj-list-count');
  const filters={from:document.getElementById('sj-date-from'),to:document.getElementById('sj-date-to'),unit:document.getElementById('sj-unit-filter'),method:document.getElementById('sj-method-filter'),status:document.getElementById('sj-status-filter'),logbook:document.getElementById('sj-logbook-filter')};
  const pageSize=document.getElementById('sj-page-size');
  let rows=JSON.parse(app.dataset.awal||'[]'), lastId=0, timer=null, currentPage=1;
@@ -444,6 +439,13 @@
   document.getElementById('sj-reset-check-out').value=r.reset_absensi.check_out||'';
   resetDialog.showModal();
  }
+ function openToggleDialog(r){
+  document.getElementById('sj-toggle-log-id').value=r.id;
+  document.getElementById('sj-toggle-name').textContent=r.nama;
+  document.getElementById('sj-toggle-time').textContent=dateLabel(r.tanggal)+' · '+r.waktu+' WIB';
+  document.getElementById('sj-toggle-change').textContent=r.absensi+' → '+(r.absensi==='Masuk'?'Pulang':'Masuk');
+  toggleDialog.showModal();
+ }
  function makeRow(r){
   const tr=document.createElement('tr');tr.dataset.newUntil=String(r.baru_sampai||0);
   tr.append(el('td','',r.tanggal||'—'),el('td','sj-table-time',r.waktu||'—'));
@@ -453,10 +455,14 @@
   const status=el('td'),statusPill=el('span','sj-status-pill'+(r.absensi==='Masuk'?' sj-status-pill--in':(r.absensi==='Pulang'?' sj-status-pill--out':'')));
   if(r.absensi==='Masuk'||r.absensi==='Pulang')statusPill.append(el('span','sj-status-dot'),document.createTextNode(r.absensi));else statusPill.textContent=r.absensi||'—';
   status.append(statusPill);tr.append(status);
+  const sw=el('td','sj-table-toggle');
+  if(r.dapat_toggle&&(r.absensi==='Masuk'||r.absensi==='Pulang')){const out=r.absensi==='Pulang',b=el('button','sj-toggle'+(out?' is-out':''));b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked',String(out));b.title='Ubah status ke '+(out?'Masuk':'Pulang');b.setAttribute('aria-label',b.title);b.append(el('span','sj-toggle-knob'));b.addEventListener('click',()=>openToggleDialog(r));sw.append(b);}else sw.textContent='—';
+  tr.append(sw);
   const log=el('td');
   if(r.logbook_terkunci){const pill=el('span','sj-status-pill sj-status-pill--locked');pill.append(el('i','fa-solid fa-lock'),document.createTextNode(' Terkunci · Tingkat '+r.tingkat_terlambat+' · '+r.menit_terlambat+' menit'));log.append(pill);}
   else if(r.logbook_status==='Sudah dikirim'){const pill=el('span','sj-status-pill sj-status-pill--submitted');pill.append(el('i','fa-solid fa-check'),document.createTextNode(' Sudah dikirim'));log.append(pill);}
   else if(r.tingkat_terlambat)log.append(el('span','sj-status-pill sj-status-pill--late-'+r.tingkat_terlambat,'Terlambat '+r.tingkat_terlambat+' · '+r.menit_terlambat+' menit'));
+  else if(r.masuk_ganda)log.append(el('span','sj-status-pill sj-status-pill--dup','Masuk ganda'));
   else log.textContent='—';
   tr.append(log);
   const action=el('td','sj-table-action'),actions=el('div','sj-table-actions');
@@ -480,7 +486,7 @@
   const filtered=rows.filter(matches),pages=Math.max(1,Math.ceil(filtered.length/perPage));currentPage=Math.min(currentPage,pages);
   const start=(currentPage-1)*perPage;tableBody.replaceChildren();
   filtered.slice(start,start+perPage).forEach(r=>tableBody.append(makeRow(r)));
-  if(!filtered.length){const tr=el('tr'),td=el('td','sj-table-empty','Tidak ada data yang sesuai dengan filter.');td.colSpan=9;tr.append(td);tableBody.append(tr);}
+  if(!filtered.length){const tr=el('tr'),td=el('td','sj-table-empty','Tidak ada data yang sesuai dengan filter.');td.colSpan=10;tr.append(td);tableBody.append(tr);}
   listCount.textContent='Menampilkan '+(filtered.length?start+1:0)+'–'+Math.min(start+perPage,filtered.length)+' dari '+filtered.length+' baris';renderPages(pages);scheduleNewBadgeExpiry();
  }
  let badgeTimer=null;
@@ -529,7 +535,8 @@
  Object.values(filters).forEach(c=>c.addEventListener('change',()=>{currentPage=1;render();}));
  pageSize.addEventListener('change',()=>{currentPage=1;render();});
  document.getElementById('sj-unlock-cancel').addEventListener('click',()=>unlockDialog.close());
- document.getElementById('sj-reset-cancel').addEventListener('click',()=>resetDialog.close());schedule();
+ document.getElementById('sj-reset-cancel').addEventListener('click',()=>resetDialog.close());
+ document.getElementById('sj-toggle-cancel').addEventListener('click',()=>toggleDialog.close());schedule();
 })();
 </script>
 @endsection
