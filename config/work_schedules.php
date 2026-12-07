@@ -13,6 +13,14 @@ return [
         'Middle' => ['Middle'],
     ],
 
+    // Unit yang jadwalnya selalu Office Hour. Aturan unit ini menjadi acuan
+    // utama agar data work_hour_type lama yang keliru tidak memilih jadwal shift.
+    'unit_jam_kerja' => [
+        'Keuangan' => 'Office Hour',
+        'Marketing/Humas/PKRS/Bussdev' => 'Office Hour',
+        'GA dan Aset' => 'Office Hour',
+    ],
+
     // Fallback untuk pegawai yang jenis jam kerjanya belum diisi HC.
     // Nilai key harus sama dengan users.employee_instalasi.
     'instalasi_jam_kerja' => [

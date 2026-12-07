@@ -127,6 +127,7 @@ class User extends Authenticatable
         'Business Development',
         'Case Analyst Pasien Umum dan Asuransi',
         'Casemix',
+        'Koordinator Casemix',
         'Direktur Keuangan dan Administrasi',
         'Direktur Medis dan Keperawatan',
         'Direktur Umum dan Operasional',
