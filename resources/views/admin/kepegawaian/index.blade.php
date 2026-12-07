@@ -21,14 +21,13 @@
     .kp-index .kp-pill b { color: #6b778a; }
     .kp-index .kp-pill.is-active { border-color: #2f7bf0; background: #eef4ff; color: #0b57d0; }
     .kp-index .kp-pill.is-active b { color: #0b57d0; }
-    .kp-index .kp-search { gap: 10px; }
+    .kp-index .kp-search { gap: 0; }
     .kp-index .kp-search-field { position: relative; flex: 1; min-width: 0; }
     .kp-index .kp-search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #8795aa; pointer-events: none; }
     .kp-index .kp-search .lb-input {
         width: 100%; height: 42px; padding: 0 14px 0 42px; border: 1px solid #d9e2ef;
         border-radius: 12px; box-sizing: border-box;
     }
-    .kp-index .kp-btn { height: 42px; min-width: 74px; padding: 0 20px; border-radius: 12px; background: #0b57d0; }
     .kp-index .kp-list {
         overflow: hidden; border: 1px solid #e6ebf3; border-radius: 18px;
         background: #fff; box-shadow: 0 6px 18px rgba(42,59,90,.05);
@@ -110,9 +109,9 @@
         <div class="kp-search-field">
             <i class="fa-solid fa-magnifying-glass kp-search-icon" aria-hidden="true"></i>
             <input type="text" name="q" value="{{ request('q') }}" class="lb-input"
-                   placeholder="Cari nama, email, unit, instalasi, jabatan, atau ID mesin...">
+                   placeholder="Cari nama, email, unit, instalasi, jabatan, atau ID mesin..."
+                   aria-label="Cari pegawai" autocomplete="off">
         </div>
-        <button type="submit" class="kp-btn">Cari</button>
     </form>
 
     {{-- Daftar pegawai --}}
@@ -140,4 +139,22 @@
     {{ $pegawai->onEachSide(2)->links('vendor.pagination.kepegawaian') }}
 
 </div>
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.querySelector('.kp-index .kp-search');
+        const input = form?.querySelector('input[name="q"]');
+        if (!form || !input) return;
+
+        let searchTimer;
+        input.addEventListener('input', function () {
+            window.clearTimeout(searchTimer);
+            searchTimer = window.setTimeout(function () {
+                form.requestSubmit();
+            }, 350);
+        });
+    });
+</script>
+@endpush
 @endsection

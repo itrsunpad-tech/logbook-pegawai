@@ -16,6 +16,7 @@ return [
     // Unit yang jadwalnya selalu Office Hour. Aturan unit ini menjadi acuan
     // utama agar data work_hour_type lama yang keliru tidak memilih jadwal shift.
     'unit_jam_kerja' => [
+        'Casemix' => 'Office Hour',
         'Keuangan' => 'Office Hour',
         'Marketing/Humas/PKRS/Bussdev' => 'Office Hour',
         'GA dan Aset' => 'Office Hour',

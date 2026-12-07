@@ -69,7 +69,7 @@ class StoreLogbookRequest extends FormRequest
             // Semua jenis
             'ringkasan'   => [
                 $tipeShift === 'libur' || $melengkapiBuktiIzinSakit ? 'nullable' : 'required',
-                'string', 'min:10', 'max:2000',
+                'string', 'min:10', 'max:5000',
             ],
             'is_dinas_luar' => ['nullable', 'boolean'],
             'is_izin_sakit' => ['nullable', 'boolean'],

@@ -25,6 +25,7 @@ class User extends Authenticatable
         'Admin',
         'Afirmasi Masyarakat/POS/NA',
         'Bidan',
+        'Casemix',
         'Direksi',
         'Dokter',
         'Farmasi',

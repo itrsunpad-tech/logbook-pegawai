@@ -6,6 +6,23 @@
 
 @push('styles')
 <style>
+    .lb-activity-control { position:relative; }
+    .lb-activity-control textarea.lb-textarea { min-height:96px; padding:20px 14px 10px; border:1.5px solid #ef4444; border-radius:12px; background:#fff; font-size:15px; font-weight:400; line-height:1.45; }
+    .lb-activity-control textarea.lb-textarea:focus { border-color:#ef4444; box-shadow:0 0 0 1px rgba(239,68,68,.08); }
+    .lb-activity-control textarea.lb-textarea::placeholder { color:transparent; opacity:0; transition:color .12s ease,opacity .12s ease; }
+    .lb-activity-control:focus-within textarea.lb-textarea::placeholder { color:#94a3b8; opacity:1; }
+    .lb-activity-control.is-valid textarea.lb-textarea,
+    .lb-activity-control.is-valid textarea.lb-textarea:focus { border-color:#172554; box-shadow:none; }
+    .lb-activity-control .lb-activity-label { position:absolute; top:13px; left:12px; z-index:1; margin:0; padding:0 4px; background:#fff; color:#ef4444; font-size:15px; font-weight:500; line-height:1; text-transform:none; pointer-events:none; transition:top .12s ease,font-size .12s ease; }
+    .lb-activity-control:focus-within .lb-activity-label,
+    .lb-activity-control textarea:not(:placeholder-shown) + .lb-activity-label { top:-6px; font-size:13px; }
+    .lb-activity-control.is-valid .lb-activity-label { color:#172554; }
+    .lb-activity-meta { display:flex; justify-content:space-between; gap:12px; padding:3px 12px 0; color:#ef4444; font-size:12px; }
+    .lb-activity-meta { width:100%; box-sizing:border-box; }
+    .lb-activity-meta .lb-activity-count { color:#64748b; white-space:nowrap; }
+    .lb-field:has([data-activity-control]) { margin-bottom:8px; }
+    .lb-form .lb-declaration { margin-top:4px; padding-top:0; }
+    [data-jenis-panel] .lb-label { color:#41536f; font-size:13px; font-weight:700; text-transform:none; }
     .lb-dinas-toggle { position:relative; display:flex; min-width:0; min-height:40px; align-items:center; justify-content:center; padding:7px 10px; border:1px solid #c8d7ed; border-radius:10px; background:#f6f8fb; color:#34445c; font-size:12px; font-weight:700; text-align:center; cursor:pointer; transition:border-color .16s ease,background .16s ease,color .16s ease,box-shadow .16s ease; }
     .lb-dinas-toggle input { position:absolute; width:1px; height:1px; opacity:0; }
     .lb-dinas-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
@@ -826,10 +843,13 @@
 
             <div class="lb-dinas-fields" id="harian-dinas-fields" style="display:none">
                 <div class="lb-field" style="margin-top:0">
-                    <label class="lb-label" id="harian-special-description-label" for="harian-dinas-ringkasan">Deskripsi Pekerjaan Dinas Luar <span class="lb-required">*</span></label>
-                    <textarea id="harian-dinas-ringkasan" name="ringkasan" rows="4"
-                              class="lb-textarea" placeholder="Jelaskan pekerjaan dinas luar..."
-                              disabled>{{ $o('harian', 'is_dinas_luar') || $o('harian', 'is_izin_sakit') || $o('harian', 'is_cuti') ? $o('harian', 'ringkasan') : '' }}</textarea>
+                    <div class="lb-activity-control" data-activity-control>
+                        <textarea id="harian-dinas-ringkasan" name="ringkasan" rows="4" minlength="10" maxlength="5000"
+                                  class="lb-textarea" placeholder="Jelaskan pekerjaan dinas luar..." aria-labelledby="harian-special-description-label"
+                                  disabled>{{ $o('harian', 'is_dinas_luar') || $o('harian', 'is_izin_sakit') || $o('harian', 'is_cuti') ? $o('harian', 'ringkasan') : '' }}</textarea>
+                        <label class="lb-activity-label" id="harian-special-description-label" for="harian-dinas-ringkasan">Deskripsi Pekerjaan Dinas Luar</label>
+                    </div>
+                    <div class="lb-activity-meta"><span data-activity-hint>Minimal 10 karakter</span><span class="lb-activity-count"><span data-activity-count>0</span> / 5000</span></div>
                     @error('ringkasan') <div class="lb-alert lb-alert--error" role="alert">{{ $message }}</div> @enderror
                 </div>
                 <div class="lb-field">
@@ -850,14 +870,12 @@
             </div>
 
             <div class="lb-field" id="harian-ringkasan-box">
-                <label class="lb-label" id="harian-ringkasan-label">Ringkasan Kegiatan <span class="lb-required">*</span></label>
-                <textarea
-                    id="harian-ringkasan-input"
-                    name="ringkasan"
-                    rows="4"
-                    class="lb-textarea"
-                    placeholder="Jelaskan kegiatan yang dilakukan..."
-                >{{ $o('harian', 'is_dinas_luar') || $o('harian', 'is_izin_sakit') || $o('harian', 'is_cuti') ? '' : $o('harian', 'ringkasan') }}</textarea>
+                <div class="lb-activity-control" data-activity-control>
+                    <textarea id="harian-ringkasan-input" name="ringkasan" rows="4" minlength="10" maxlength="5000"
+                              class="lb-textarea" placeholder="Jelaskan kegiatan yang dilakukan..." aria-labelledby="harian-ringkasan-label">{{ $o('harian', 'is_dinas_luar') || $o('harian', 'is_izin_sakit') || $o('harian', 'is_cuti') ? '' : $o('harian', 'ringkasan') }}</textarea>
+                    <label class="lb-activity-label" id="harian-ringkasan-label" for="harian-ringkasan-input">Ringkasan Kegiatan</label>
+                </div>
+                <div class="lb-activity-meta"><span data-activity-hint>Minimal 10 karakter</span><span class="lb-activity-count"><span data-activity-count>0</span> / 5000</span></div>
                 @if (! $o('harian', 'is_dinas_luar') && ! $o('harian', 'is_izin_sakit') && ! $o('harian', 'is_cuti'))
                     @error('ringkasan')
                         <div class="lb-alert lb-alert--error" role="alert">{{ $message }}</div>
@@ -906,7 +924,7 @@
             </h2>
 
             <div class="lb-field">
-                <label class="lb-label">Tanggal <span class="lb-required">*</span></label>
+                    <label class="lb-label">Tanggal</label>
                 <input
                     type="date"
                     name="tanggal"
@@ -921,7 +939,7 @@
             <fieldset class="lb-form-fields" data-form-fields>
             <div class="lb-two-column">
                 <div class="lb-field">
-                    <label class="lb-label">Jam Mulai <span class="lb-required">*</span></label>
+                    <label class="lb-label">Jam Mulai</label>
                     <input
                         type="time"
                         name="jam_mulai"
@@ -932,7 +950,7 @@
                 </div>
 
                 <div class="lb-field">
-                    <label class="lb-label">Jam Selesai <span class="lb-required">*</span></label>
+                    <label class="lb-label">Jam Selesai</label>
                     <input
                         type="time"
                         name="jam_selesai"
@@ -948,14 +966,13 @@
             </p>
 
             <div class="lb-field">
-                <label class="lb-label">Ringkasan Kegiatan <span class="lb-required">*</span></label>
-                <textarea
-                    name="ringkasan"
-                    rows="4"
-                    required
-                    class="lb-textarea"
-                    placeholder="Jelaskan kegiatan yang dilakukan..."
-                >{{ $o('lembur', 'ringkasan') }}</textarea>
+                <div class="lb-activity-control" data-activity-control>
+                    <textarea name="ringkasan" rows="4" minlength="10" maxlength="5000" required
+                              class="lb-textarea" placeholder="Jelaskan kegiatan yang dilakukan..."
+                              aria-label="Ringkasan Kegiatan">{{ $o('lembur', 'ringkasan') }}</textarea>
+                    <label class="lb-activity-label">Ringkasan Kegiatan</label>
+                </div>
+                <div class="lb-activity-meta"><span data-activity-hint>Minimal 10 karakter</span><span class="lb-activity-count"><span data-activity-count>0</span> / 5000</span></div>
             </div>
 
             @include('logbook._pernyataan', ['jenisForm' => 'lembur'])
@@ -979,7 +996,7 @@
             </h2>
 
             <div class="lb-field">
-                <label class="lb-label">Tanggal <span class="lb-required">*</span></label>
+                    <label class="lb-label">Tanggal</label>
                 <input
                     type="date"
                     name="tanggal"
@@ -994,7 +1011,7 @@
             <fieldset class="lb-form-fields" data-form-fields>
             <div class="lb-two-column">
                 <div class="lb-field">
-                    <label class="lb-label">Jam Mulai <span class="lb-required">*</span></label>
+                    <label class="lb-label">Jam Mulai</label>
                     <input
                         type="time"
                         name="jam_mulai"
@@ -1005,7 +1022,7 @@
                 </div>
 
                 <div class="lb-field">
-                    <label class="lb-label">Jam Selesai <span class="lb-required">*</span></label>
+                    <label class="lb-label">Jam Selesai</label>
                     <input
                         type="time"
                         name="jam_selesai"
@@ -1021,14 +1038,13 @@
             </p>
 
             <div class="lb-field">
-                <label class="lb-label">Ringkasan Kegiatan <span class="lb-required">*</span></label>
-                <textarea
-                    name="ringkasan"
-                    rows="4"
-                    required
-                    class="lb-textarea"
-                    placeholder="Jelaskan kegiatan yang dilakukan..."
-                >{{ $o('oncall', 'ringkasan') }}</textarea>
+                <div class="lb-activity-control" data-activity-control>
+                    <textarea name="ringkasan" rows="4" minlength="10" maxlength="5000" required
+                              class="lb-textarea" placeholder="Jelaskan kegiatan yang dilakukan..."
+                              aria-label="Ringkasan Kegiatan">{{ $o('oncall', 'ringkasan') }}</textarea>
+                    <label class="lb-activity-label">Ringkasan Kegiatan</label>
+                </div>
+                <div class="lb-activity-meta"><span data-activity-hint>Minimal 10 karakter</span><span class="lb-activity-count"><span data-activity-count>0</span> / 5000</span></div>
             </div>
 
             @include('logbook._pernyataan', ['jenisForm' => 'oncall'])
@@ -2370,10 +2386,10 @@ document.addEventListener('DOMContentLoaded', () => {
         dinasRingkasanInput.disabled = !modeKhusus || hanyaUnggahBukti || harianSudahDiisi;
         dinasRingkasanInput.required = modeKhusus && !hanyaMelengkapiBukti && !hanyaUnggahBukti;
         dinasRingkasanInput.minLength = 10;
-        dinasRingkasanInput.maxLength = 2000;
+        dinasRingkasanInput.maxLength = 5000;
         dinasBuktiInput.disabled = !((!harianSudahDiisi && modeKhusus) || hanyaUnggahBukti);
         dinasBuktiInput.required = (!harianSudahDiisi && modeKhusus && !isIzinSakit) || hanyaUnggahBukti;
-        specialDescriptionLabel.innerHTML = `${dinasLuar ? 'Deskripsi Pekerjaan Dinas Luar' : isCuti ? 'Keterangan Cuti' : isIzinSakit ? 'Keterangan Izin/Sakit' : 'Keterangan'}${dinasRingkasanInput.required ? ' <span class="lb-required">*</span>' : ''}`;
+        specialDescriptionLabel.textContent = dinasLuar ? 'Deskripsi Pekerjaan Dinas Luar' : isCuti ? 'Keterangan Cuti' : isIzinSakit ? 'Keterangan Izin/Sakit' : 'Keterangan';
         dinasRingkasanInput.placeholder = dinasLuar
             ? 'Jelaskan pekerjaan dinas luar...'
             : isCuti
@@ -2387,7 +2403,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const filePrompt = qs('.lb-file-picker-prompt', dinasBuktiInput.closest('.lb-file-picker'));
         filePrompt.dataset.emptyLabel = dinasLuar ? 'Pilih surat tugas' : 'Pilih dokumen pendukung';
         if (!dinasBuktiInput.files?.length) filePrompt.textContent = filePrompt.dataset.emptyLabel;
-        ringkasanLabel.innerHTML = `${tipe === 'sakit' || tipe === 'izin' ? 'Keterangan' : 'Ringkasan Kegiatan'} <span class="lb-required">*</span>`;
+        ringkasanLabel.textContent = tipe === 'sakit' || tipe === 'izin' ? 'Keterangan' : 'Ringkasan Kegiatan';
         ringkasanInput.placeholder = tipe === 'sakit' || tipe === 'izin' ? 'Jelaskan keterangan...' : 'Jelaskan kegiatan yang dilakukan...';
 
         if (autoFingerprintSchedule && shiftHelp) {
@@ -2870,6 +2886,23 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+
+    qsa('[data-activity-control]').forEach((control) => {
+        const textarea = qs('textarea', control);
+        const count = qs('[data-activity-count]', control.closest('.lb-field'));
+        const hint = qs('[data-activity-hint]', control.closest('.lb-field'));
+        if (!textarea) return;
+
+        const updateActivityState = () => {
+            const length = textarea.value.trim().length;
+            control.classList.toggle('is-valid', length >= 10);
+            if (hint) hint.hidden = length >= 10;
+            if (count) count.textContent = String(textarea.value.length);
+        };
+
+        textarea.addEventListener('input', updateActivityState);
+        updateActivityState();
+    });
 
     renderCalendar();
 
