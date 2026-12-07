@@ -19,7 +19,7 @@
     .lb-activity-control.is-valid .lb-activity-label { color:#172554; }
     .lb-activity-meta { display:flex; justify-content:space-between; gap:12px; padding:3px 12px 0; color:#ef4444; font-size:12px; }
     .lb-activity-meta { width:100%; box-sizing:border-box; }
-    .lb-activity-meta .lb-activity-count { color:#64748b; white-space:nowrap; }
+    .lb-activity-meta .lb-activity-count { margin-left:auto; color:#64748b; white-space:nowrap; text-align:right; }
     .lb-field:has([data-activity-control]) { margin-bottom:8px; }
     .lb-form .lb-declaration { margin-top:4px; padding-top:0; }
     [data-jenis-panel] .lb-label { color:#41536f; font-size:13px; font-weight:700; text-transform:none; }
@@ -146,7 +146,7 @@
     .lb-cuti-active-range, .lb-cuti-active-status { display: inline-flex; align-items: center; min-height: 24px; padding: 3px 9px; border: 1px solid #d8dee8; border-radius: 999px; background: #fff; color: #475569; font-size: 11px; font-weight: 700; }
     .lb-cuti-active-status { border-color: #d9e2ef; color: #596b83; }
     .kal-logbook-detail--cuti .riwayat-item-detail { margin-top: 4px; color: var(--text-dark); font-size: 11px; font-weight: 600; line-height: 1.4; }
-    .lb-dinas-fields { margin-top: 10px; padding: 12px; border: 1px solid var(--accent-soft-border); border-radius: 10px; background: #f8fbff; }
+    .lb-dinas-fields { margin-top: 10px; margin-bottom:12px; padding: 12px; border: 1px solid var(--accent-soft-border); border-radius: 10px; background: #f8fbff; }
     @media (max-width: 700px) {
         .lb-cuti-range-fields { grid-template-columns: 1fr; }
     }
@@ -853,7 +853,7 @@
                     @error('ringkasan') <div class="lb-alert lb-alert--error" role="alert">{{ $message }}</div> @enderror
                 </div>
                 <div class="lb-field">
-                    <label class="lb-label" id="harian-special-proof-label" for="harian-dinas-bukti">DOKUMEN PENDUKUNG <span class="lb-required">*</span></label>
+                    <label class="lb-label" id="harian-special-proof-label" for="harian-dinas-bukti">Dokumen Pendukung <span class="lb-required">*</span></label>
                     <label class="lb-file-picker">
                         <span class="lb-file-picker-icon"><i class="fa-solid fa-cloud-arrow-up"></i></span>
                         <span class="lb-file-picker-copy">
@@ -2397,9 +2397,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 : isIzinSakit
                     ? 'Jelaskan alasan izin/sakit...'
                     : 'Jelaskan keterangan...';
-        specialProofLabel.innerHTML = isIzinSakit
-            ? 'DOKUMEN PENDUKUNG'
-            : `${dinasLuar ? 'SURAT TUGAS' : 'DOKUMEN PENDUKUNG'} <span class="lb-required">*</span>`;
+        specialProofLabel.innerHTML = `${dinasLuar ? 'Surat Tugas' : 'Dokumen Pendukung'} <span class="lb-required">*</span>`;
         const filePrompt = qs('.lb-file-picker-prompt', dinasBuktiInput.closest('.lb-file-picker'));
         filePrompt.dataset.emptyLabel = dinasLuar ? 'Pilih surat tugas' : 'Pilih dokumen pendukung';
         if (!dinasBuktiInput.files?.length) filePrompt.textContent = filePrompt.dataset.emptyLabel;
