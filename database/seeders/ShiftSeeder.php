@@ -15,7 +15,7 @@ class ShiftSeeder extends Seeder
             [
                 'nama' => 'OH Reguler',
                 'jenis' => 'Office Hour',
-                'jam_mulai' => '08:00',
+                'jam_mulai' => '07:30',
                 'jam_selesai' => '16:00',
                 'is_kerja' => true,
                 'urutan' => 1,
@@ -64,8 +64,8 @@ class ShiftSeeder extends Seeder
             [
                 'nama' => 'Pagi Hemodialisa',
                 'jenis' => 'Shift 3',
-                'jam_mulai' => '05:00',
-                'jam_selesai' => '12:00',
+                'jam_mulai' => '07:00',
+                'jam_selesai' => '14:00',
                 'is_kerja' => true,
                 'urutan' => 7,
             ],
@@ -78,11 +78,10 @@ class ShiftSeeder extends Seeder
                 'urutan' => 8,
             ],
             [
-                // Aturan Middle: Jam berapapun yang penting 7 jam, jam_mulai dan jam_selesai dikosongkan
                 'nama' => 'Middle',
                 'jenis' => 'Shift 4',
-                'jam_mulai' => null,
-                'jam_selesai' => null,
+                'jam_mulai' => '10:00:00',
+                'jam_selesai' => '17:00:00',
                 'is_kerja' => true,
                 'urutan' => 9,
             ],

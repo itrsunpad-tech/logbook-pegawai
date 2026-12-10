@@ -298,7 +298,8 @@
         }
 
         .profile-name,
-        .profile-email {
+        .profile-email,
+        .profile-unit {
             max-width: 190px;
             overflow: hidden;
             white-space: nowrap;
@@ -312,7 +313,8 @@
             line-height: 1.15;
         }
 
-        .profile-email {
+        .profile-email,
+        .profile-unit {
             color: var(--muted);
             font-size: 11px;
             line-height: 1.1;
@@ -348,55 +350,67 @@
         }
 
         .profile-menu-info {
-            padding: 13px 13px 14px;
-            border-bottom: 1px solid #e8eef6;
+            padding: 7px 7px 11px;
         }
 
-        .profile-menu-name {
-            color: var(--text-dark);
-            font-size: 13px;
-            font-weight: 700;
+        .profile-detail-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            padding: 6px 2px;
         }
 
-        .profile-menu-email {
-            margin-top: 3px;
+        .profile-detail-icon {
+            width: 17px;
+            flex: 0 0 17px;
+            padding-top: 1px;
+            color: #111827;
+            font-size: 14px;
+        }
+
+        .profile-detail-copy {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .profile-detail-label {
             color: var(--muted);
-            font-size: 12px;
-            word-break: break-word;
+            font-size: 11px;
+            line-height: 1.2;
         }
 
-        .profile-menu-unit {
-            margin-top: 9px;
-            padding-top: 8px;
-            border-top: 1px solid #e8eef6;
-            color: var(--muted);
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .profile-menu-unit strong {
+        .profile-detail-value {
             color: var(--text-dark);
-            font-weight: 700;
+            font-size: 12px;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
         }
 
         .profile-logout {
             width: 100%;
-            margin-top: 5px;
+            margin-top: 3px;
             padding: 10px 11px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: center;
+            gap: 9px;
             border: 0;
             border-radius: 10px;
-            background: transparent;
+            background: #fff1f2;
             color: var(--red);
             font-size: 12px;
             font-weight: 700;
-            text-align: left;
+            text-align: center;
         }
 
         .profile-logout:hover {
-            background: #fff1f2;
+            background: #ffe4e6;
+        }
+
+        .profile-logout i {
+            color: var(--red);
         }
 
 
@@ -1628,7 +1642,7 @@
 
                         <span class="profile-info">
                             <span class="profile-name">{{ $user->name }}</span>
-                            <span class="profile-email">{{ $user->email }}</span>
+                            <span class="profile-unit">{{ $user->employee_unit ?: 'Unit belum diatur' }}</span>
                         </span>
 
                         <span class="profile-arrow">
@@ -1638,9 +1652,20 @@
 
                     <div id="profile-menu" class="profile-menu">
                         <div class="profile-menu-info">
-                            <div class="profile-menu-name">{{ $user->name }}</div>
-                            <div class="profile-menu-email">{{ $user->email }}</div>
-                            <div class="profile-menu-unit">Unit: <strong>{{ $user->employee_unit ?: 'Belum diatur' }}</strong></div>
+                            <div class="profile-detail-row">
+                                <i class="fa-regular fa-envelope profile-detail-icon" aria-hidden="true"></i>
+                                <div class="profile-detail-copy">
+                                    <span class="profile-detail-label">Email</span>
+                                    <span class="profile-detail-value">{{ $user->email }}</span>
+                                </div>
+                            </div>
+                            <div class="profile-detail-row">
+                                <i class="fa-solid fa-hospital profile-detail-icon" aria-hidden="true"></i>
+                                <div class="profile-detail-copy">
+                                    <span class="profile-detail-label">Unit</span>
+                                    <span class="profile-detail-value">{{ $user->employee_unit ?: 'Belum diatur' }}</span>
+                                </div>
+                            </div>
                         </div>
 
                         <form id="logout-form" method="POST" action="{{ route('logout') }}">

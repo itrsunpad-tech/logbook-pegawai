@@ -20,7 +20,7 @@ return new class extends Migration
             $ohRegulerId = DB::table('shifts')->insertGetId([
                 'nama' => 'OH Reguler',
                 'jenis' => 'Office Hour',
-                'jam_mulai' => '08:00:00',
+                'jam_mulai' => '07:30:00',
                 'jam_selesai' => '16:00:00',
                 'is_kerja' => 1,
                 'urutan' => 1,
@@ -30,7 +30,7 @@ return new class extends Migration
         } else {
             DB::table('shifts')->where('id', $ohRegulerId)->update([
                 'jenis' => 'Office Hour',
-                'jam_mulai' => '08:00:00',
+                'jam_mulai' => '07:30:00',
                 'jam_selesai' => '16:00:00',
                 'is_kerja' => 1,
                 'urutan' => 1,
@@ -72,7 +72,7 @@ return new class extends Migration
             [
                 'nama' => 'OH Reguler',
                 'jenis' => 'Office Hour',
-                'jam_mulai' => '08:00:00',
+                'jam_mulai' => '07:30:00',
                 'jam_selesai' => '16:00:00',
                 'is_kerja' => 1,
                 'urutan' => 1,
@@ -120,8 +120,8 @@ return new class extends Migration
             [
                 'nama' => 'Pagi Hemodialisa',
                 'jenis' => 'Shift',
-                'jam_mulai' => '05:00:00',
-                'jam_selesai' => '12:00:00',
+                'jam_mulai' => '07:00:00',
+                'jam_selesai' => '14:00:00',
                 'is_kerja' => 1,
                 'urutan' => 7,
             ],
@@ -203,4 +203,5 @@ return new class extends Migration
         });
     }
 };
+
 

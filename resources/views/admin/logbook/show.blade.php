@@ -79,6 +79,12 @@
 
             $jenisLabel = $lb->is_cuti ? 'Cuti' : ($lb->is_izin_sakit ? 'Izin/Sakit' : (['harian' => 'Harian', 'lembur' => 'Lembur', 'oncall' => 'On Call'][$lb->jenis] ?? $lb->jenis));
 
+            $kelasJenis = $lb->is_cuti
+                ? 'acc-chip--cuti'
+                : ($lb->is_izin_sakit
+                    ? 'acc-chip--izin'
+                    : (['harian' => 'acc-chip--harian', 'lembur' => 'acc-chip--lembur', 'oncall' => 'acc-chip--oncall'][$lb->jenis] ?? ''));
+
             $kelasStatus = match ($lb->status) {
                 \App\Models\Logbook::STATUS_DISETUJUI => 'st--ok',
                 \App\Models\Logbook::STATUS_DITOLAK   => 'st--no',
@@ -88,6 +94,8 @@
             $detail = $lb->is_cuti
                 ? 'Rentang cuti: ' . $lb->tanggal->locale('id')->translatedFormat('d F Y') . ' – ' . $lb->cuti_selesai?->locale('id')->translatedFormat('d F Y')
                 : ($lb->is_izin_sakit ? 'Izin/Sakit' : collect([$lb->shift?->nama ? 'Shift: ' . $lb->shift->nama : null, $jam])->filter()->implode(' | '));
+
+            $tanpaBukti = ! $lb->bukti_path && ($lb->is_izin_sakit || in_array($lb->shift?->nama, ['Izin', 'Sakit'], true));
         @endphp
 
         <div class="lb-card acc-item" data-review-card>
@@ -103,9 +111,9 @@
                 </div>
 
                 <div class="acc-badges">
-                    <span class="acc-chip">{{ $jenisLabel }}</span>
+                    <span class="acc-chip {{ $kelasJenis }}">{{ $jenisLabel }}</span>
                     @if ($lb->is_dinas_luar)
-                        <span class="acc-chip">Dinas Luar</span>
+                        <span class="acc-chip acc-chip--dinas">Dinas Luar</span>
                     @endif
                     <span class="st {{ $kelasStatus }}">{{ $lb->status }}</span>
                 </div>
@@ -121,47 +129,51 @@
                 @endif
             </div>
 
-            @if (filled($lb->ringkasan))
-                <div class="acc-summary-block">
-                    <div class="acc-summary-label">Ringkasan Kegiatan</div>
-                    <div class="acc-summary-text is-collapsed" data-summary-text>{{ $lb->ringkasan }}</div>
-                    <button type="button" class="acc-summary-toggle" data-summary-toggle aria-expanded="false" hidden>Baca selengkapnya</button>
-                </div>
-            @endif
+            @if (filled($lb->ringkasan) || $lb->bukti_path || $tanpaBukti)
+                <div class="acc-body">
+                    @if (filled($lb->ringkasan))
+                        <div class="acc-summary-block">
+                            <div class="acc-summary-label">Ringkasan Kegiatan</div>
+                            <div class="acc-summary-text is-collapsed" data-summary-text>{{ $lb->ringkasan }}</div>
+                            <button type="button" class="acc-summary-toggle" data-summary-toggle aria-expanded="false" hidden>Baca selengkapnya</button>
+                        </div>
+                    @endif
 
-            @if ($lb->bukti_path)
-                @php
-                    $buktiNama = $lb->bukti_nama_asli ?: basename($lb->bukti_path);
-                    $buktiTipe = strtoupper(pathinfo($buktiNama, PATHINFO_EXTENSION) ?: 'FILE');
-                    $buktiIkon = match (strtolower($buktiTipe)) {
-                        'pdf' => 'fa-file-pdf',
-                        'png', 'jpg', 'jpeg' => 'fa-file-image',
-                        default => 'fa-file-lines',
-                    };
-                    $buktiUkuran = $lb->bukti_ukuran;
-                    if ($buktiUkuran === null && \Illuminate\Support\Facades\Storage::disk('local')->exists($lb->bukti_path)) {
-                        $buktiUkuran = \Illuminate\Support\Facades\Storage::disk('local')->size($lb->bukti_path);
-                    }
-                    $buktiUkuranLabel = $buktiUkuran === null
-                        ? ''
-                        : ($buktiUkuran < 1048576
-                            ? max(1, (int) round($buktiUkuran / 1024)) . ' KB'
-                            : number_format($buktiUkuran / 1048576, 1) . ' MB');
-                @endphp
-                <div class="acc-evidence-row">
-                    <span class="acc-evidence-type">Bukti Pendukung</span>
-                    <a href="{{ route('logbook.bukti', $lb) }}" class="acc-evidence" target="_blank" rel="noopener" aria-label="Lihat file {{ $buktiNama }}">
-                        <span class="acc-evidence-icon {{ $buktiTipe === 'PDF' ? 'is-pdf' : (in_array(strtolower($buktiTipe), ['png', 'jpg', 'jpeg'], true) ? 'is-image' : '') }}" aria-hidden="true">
-                            <i class="fa-solid {{ $buktiIkon }}"></i>
-                        </span>
-                        <span class="acc-evidence-copy">
-                            <strong>{{ $buktiNama }}</strong>
-                            <small>{{ $buktiTipe }}{{ $buktiUkuranLabel !== '' ? ' · ' . $buktiUkuranLabel : '' }}</small>
-                        </span>
-                    </a>
+                    @if ($lb->bukti_path)
+                        @php
+                            $buktiNama = $lb->bukti_nama_asli ?: basename($lb->bukti_path);
+                            $buktiTipe = strtoupper(pathinfo($buktiNama, PATHINFO_EXTENSION) ?: 'FILE');
+                            $buktiIkon = match (strtolower($buktiTipe)) {
+                                'pdf' => 'fa-file-pdf',
+                                'png', 'jpg', 'jpeg' => 'fa-file-image',
+                                default => 'fa-file-lines',
+                            };
+                            $buktiUkuran = $lb->bukti_ukuran;
+                            if ($buktiUkuran === null && \Illuminate\Support\Facades\Storage::disk('local')->exists($lb->bukti_path)) {
+                                $buktiUkuran = \Illuminate\Support\Facades\Storage::disk('local')->size($lb->bukti_path);
+                            }
+                            $buktiUkuranLabel = $buktiUkuran === null
+                                ? ''
+                                : ($buktiUkuran < 1048576
+                                    ? max(1, (int) round($buktiUkuran / 1024)) . ' KB'
+                                    : number_format($buktiUkuran / 1048576, 1) . ' MB');
+                        @endphp
+                        <div class="acc-evidence-row">
+                            <span class="acc-evidence-type">Bukti Pendukung <span class="acc-evidence-count">· 1 file</span></span>
+                            <a href="{{ route('logbook.bukti', $lb) }}" class="acc-evidence" target="_blank" rel="noopener" aria-label="Lihat file {{ $buktiNama }}">
+                                <span class="acc-evidence-icon {{ $buktiTipe === 'PDF' ? 'is-pdf' : (in_array(strtolower($buktiTipe), ['png', 'jpg', 'jpeg'], true) ? 'is-image' : '') }}" aria-hidden="true">
+                                    <i class="fa-solid {{ $buktiIkon }}"></i>
+                                </span>
+                                <span class="acc-evidence-copy">
+                                    <strong>{{ $buktiNama }}</strong>
+                                    <small>{{ $buktiTipe }}{{ $buktiUkuranLabel !== '' ? ' · ' . $buktiUkuranLabel : '' }}</small>
+                                </span>
+                            </a>
+                        </div>
+                    @elseif ($tanpaBukti)
+                        <div class="acc-no-evidence" role="status">Belum ada dokumen pendukung.</div>
+                    @endif
                 </div>
-            @elseif ($lb->is_izin_sakit || in_array($lb->shift?->nama, ['Izin', 'Sakit'], true))
-                <div class="acc-no-evidence" role="status">Belum ada dokumen pendukung.</div>
             @endif
 
             @if ($lb->keterangan_hc)
@@ -169,16 +181,16 @@
             @endif
 
             @if ($lb->keterangan_pegawai)
-                <div class="acc-hc"><strong>Keterangan Banding Pegawai:</strong> {{ $lb->keterangan_pegawai }}</div>
+                <div class="acc-hc acc-hc--banding"><strong>Keterangan Banding Pegawai:</strong> {{ $lb->keterangan_pegawai }}</div>
             @endif
 
             <div class="acc-actions" data-card-actions>
                 @php($bandingFinal = in_array($lb->status_banding, [\App\Models\Logbook::BANDING_DISETUJUI, \App\Models\Logbook::BANDING_DITOLAK], true))
-                @if (!$bandingFinal && $lb->status !== \App\Models\Logbook::STATUS_DISETUJUI)
+                @if (!$bandingFinal && $lb->status === \App\Models\Logbook::STATUS_MENUNGGU)
                     <form method="POST" action="{{ route('admin.logbook.setujui', $lb) }}">
                         @csrf
                         @method('PATCH')
-                        <button type="submit" class="acc-btn acc-btn--ok">Setujui</button>
+                        <button type="submit" class="acc-btn acc-btn--ok"><i class="fa-solid fa-check" aria-hidden="true"></i> Setujui</button>
                     </form>
                 @endif
 
@@ -190,11 +202,16 @@
                             @csrf
                             @method('PATCH')
                             @unless ($lb->is_cuti)
-                                <label class="lb-label">Alasan penolakan</label>
-                                <textarea name="keterangan_hc" class="lb-textarea" required maxlength="500"
-                                          placeholder="Tuliskan alasan penolakan..."></textarea>
+                                <div class="acc-reject-field">
+                                    <label class="lb-label">Alasan penolakan</label>
+                                    <textarea name="keterangan_hc" class="lb-textarea" required maxlength="500"
+                                              placeholder="Tuliskan alasan penolakan..."></textarea>
+                                </div>
                             @endunless
-                            <button type="submit" class="acc-btn acc-btn--no"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Kirim penolakan</button>
+                            <div class="acc-reject-actions">
+                                <button type="button" class="acc-btn acc-btn--ghost" data-cancel-reject>Batal</button>
+                                <button type="submit" class="acc-btn acc-btn--no"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Kirim penolakan</button>
+                            </div>
                         </form>
                     </details>
                 @endif
@@ -220,14 +237,17 @@
             </div>
         </div>
     @endforelse
-
+   
     <div class="acc-bulk-bar" id="bulk-action-bar" hidden>
-        <strong><span id="bulk-selected-count">0</span> dipilih</strong>
-        <label><input type="checkbox" id="select-all-bar"> Pilih semua (<span id="selectable-count">0</span>)</label>
+        <span class="acc-bulk-count"><b id="bulk-selected-count">0</b> dipilih</span>
+        <span class="acc-bulk-sep" aria-hidden="true"></span>
+        <label class="acc-bulk-all"><input type="checkbox" id="select-all-bar"> <span>Pilih semua (<span id="selectable-count">0</span>)</span></label>
+        <span class="acc-bulk-sep" aria-hidden="true"></span>
         <button type="button" id="bulk-cancel" class="acc-btn acc-btn--ghost">Batal</button>
-        <button type="submit" form="bulk-approve-form" class="acc-btn acc-btn--ok">Setujui</button>
+        <button type="submit" form="bulk-approve-form" class="acc-btn acc-btn--ok"><i class="fa-solid fa-check" aria-hidden="true"></i> Setujui</button>
         <button type="button" id="bulk-reject-open" class="acc-btn acc-btn--no"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Tolak</button>
     </div>
+
     <dialog id="bulk-reject-dialog" class="acc-bulk-dialog">
         <form method="POST" action="{{ route('admin.logbook.tolak-terpilih', $user) }}" id="bulk-reject-form">
             @csrf
@@ -300,6 +320,12 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-cancel-reject]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const details = button.closest('details');
+            if (details) details.open = false;
+        });
+    });
     const form = document.getElementById('acc-review-filter');
     if (form) ['jenis', 'dari', 'sampai'].forEach((name) => form.querySelector(`[name="${name}"]`)?.addEventListener('change', () => form.requestSubmit()));
     const choices = [...document.querySelectorAll('[data-logbook-choice]')];

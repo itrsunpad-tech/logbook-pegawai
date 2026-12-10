@@ -133,6 +133,13 @@ class WorkSchedule
     /** Jenis Jam Kerja pegawai yang valid; null jika belum diatur HC. */
     public static function jenis(?User $user): ?string
     {
+        $nama = trim((string) $user?->name);
+        $jenisDariPegawai = config('work_schedules.pegawai_jam_kerja', [])[$nama] ?? null;
+
+        if ($jenisDariPegawai && array_key_exists($jenisDariPegawai, config('work_schedules.jenis_jam_kerja', []))) {
+            return $jenisDariPegawai;
+        }
+
         $unit = trim((string) $user?->employee_unit);
         $jenisDariUnit = config('work_schedules.unit_jam_kerja', [])[$unit] ?? null;
 

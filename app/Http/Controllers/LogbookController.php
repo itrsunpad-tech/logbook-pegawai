@@ -50,6 +50,10 @@ class LogbookController extends Controller
             ->latest('tanggal')
             ->latest('id')
             ->get();
+        $entriTambahanPerTanggal = $logbooks
+            ->filter(fn (Logbook $item) => in_array($item->jenis, [Logbook::LEMBUR, Logbook::ONCALL], true))
+            ->mapWithKeys(fn (Logbook $item) => [$item->tanggal->toDateString() => $item->jenis])
+            ->all();
 
         $pegawai = Auth::user();
         $autoFingerprint = WorkSchedule::autoFingerprint($pegawai);
@@ -183,6 +187,7 @@ class LogbookController extends Controller
 
         return view('logbook.index', compact(
             'logbooks',
+            'entriTambahanPerTanggal',
             'shifts',
             'opsiShift',
             'autoFingerprint',
@@ -496,7 +501,9 @@ class LogbookController extends Controller
 
         return redirect()
             ->route('logbook.index')
-            ->with('success', 'Logbook berhasil disimpan.');
+            ->with('success', 'Logbook berhasil disimpan.')
+            ->with('logbook_submitted_type', $data['jenis'])
+            ->with('logbook_submitted_date', $data['tanggal']);
     }
 
     public function bukti(Request $request, Logbook $logbook)

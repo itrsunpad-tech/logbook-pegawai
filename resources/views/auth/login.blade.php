@@ -154,6 +154,8 @@
             animation: welcomeReveal 0.55s cubic-bezier(.2, .7, .25, 1) both;
         }
 
+        .plus { display: none; }
+
         .card-top .brand { animation-delay: 0.05s; }
         .card-top h1     { animation-delay: 0.15s; }
         .card-top p      { animation-delay: 0.27s; }
@@ -164,9 +166,9 @@
             height: auto;
             flex: 1 1 auto;
             align-self: center;
-            width: 94%;
-            max-height: 250px;
-            margin: 18px auto 0;
+            width: 100%;
+            max-height: 290px;
+            margin: 10px auto 0;
         }
 
         .sil * {
@@ -194,7 +196,7 @@
             animation: glow 5.5s ease-in-out infinite;
         }
 
-        .sil .ground { stroke-opacity: 0.45; }
+        .sil .ground { display: none; }
 
         /* Logo RS di fasad: muncul pelan setelah garis gedung selesai */
         .sil .late { opacity: 0; animation: lateIn 0.8s 1.4s ease forwards; }

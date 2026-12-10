@@ -30,6 +30,17 @@
     .co-table tbody tr:last-child td { border-bottom:0; }
     .co-actions { display:flex; gap:6px; }
     .co-actions form { margin:0; }
+    .co-confirm { position:fixed; inset:50% auto auto 50%; transform:translate(-50%,-50%); width:min(420px,calc(100% - 32px)); margin:0; padding:0; border:1px solid #d5e1f0; border-radius:16px; background:#fff; color:#16243a; box-shadow:0 24px 70px rgba(15,35,65,.24); }
+    .co-confirm::backdrop { background:rgba(25,39,61,.48); backdrop-filter:blur(2px); }
+    .co-confirm-body { padding:22px; }
+    .co-confirm-title { margin:0 0 8px; font-size:17px; font-weight:800; }
+    .co-confirm-copy { margin:0; color:#60728b; font-size:13px; line-height:1.55; }
+    .co-confirm-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:22px; }
+    .co-confirm-cancel { border:1px solid #d5e1f0; border-radius:9px; background:#fff; color:#475569; }
+    .co-confirm-delete { border:1px solid #dc2626; border-radius:9px; background:#dc2626; color:#fff; }
+    .co-confirm-cancel,.co-confirm-delete { min-height:36px; padding:7px 14px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+    .co-confirm-cancel:hover { background:#f5f8fc; }
+    .co-confirm-delete:hover { background:#b91c1c; }
 </style>
 <main class="co-page">
     <header class="co-head">
@@ -96,7 +107,7 @@
                             <td>
                                 <div class="co-actions">
                                     <a class="co-btn co-btn--ghost" href="{{ route('admin.cutoff.excel', $p) }}"><i class="fa-solid fa-download"></i> Unduh</a>
-                                    <form method="POST" action="{{ route('admin.cutoff.destroy', $p) }}" onsubmit="return confirm('Hapus periode ini?')">
+                                    <form method="POST" action="{{ route('admin.cutoff.destroy', $p) }}" data-confirm-delete>
                                         @csrf @method('DELETE')
                                         <button type="submit" class="co-btn co-btn--ghost co-btn--danger">Hapus</button>
                                     </form>
@@ -110,4 +121,48 @@
         @endif
     </section>
 </main>
+<dialog class="co-confirm" id="co-delete-confirm" aria-labelledby="co-delete-title" aria-describedby="co-delete-copy">
+    <div class="co-confirm-body">
+        <h2 class="co-confirm-title" id="co-delete-title">Hapus periode cut-off?</h2>
+        <p class="co-confirm-copy" id="co-delete-copy">Periode yang dihapus tidak dapat dipulihkan. Apakah Anda yakin ingin melanjutkan?</p>
+        <div class="co-confirm-actions">
+            <button type="button" class="co-confirm-cancel" data-confirm-cancel>Batal</button>
+            <button type="button" class="co-confirm-delete" data-confirm-accept>Ya, hapus</button>
+        </div>
+    </div>
+</dialog>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const dialog = document.getElementById('co-delete-confirm');
+    if (!dialog) return;
+    let pendingForm = null;
+
+    document.querySelectorAll('[data-confirm-delete]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.confirmed === 'true') return;
+            event.preventDefault();
+            pendingForm = form;
+            dialog.showModal();
+        });
+    });
+
+    dialog.querySelector('[data-confirm-cancel]').addEventListener('click', () => {
+        pendingForm = null;
+        dialog.close();
+    });
+    dialog.querySelector('[data-confirm-accept]').addEventListener('click', () => {
+        if (!pendingForm) return;
+        pendingForm.dataset.confirmed = 'true';
+        pendingForm.requestSubmit();
+        dialog.close();
+        pendingForm = null;
+    });
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+            pendingForm = null;
+            dialog.close();
+        }
+    });
+});
+</script>
 @endsection

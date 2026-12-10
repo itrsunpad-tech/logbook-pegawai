@@ -13,6 +13,18 @@ return [
         'Middle' => ['Middle'],
     ],
 
+    // Pemetaan khusus yang berlaku meskipun pegawai berada di unit berbeda.
+    'pegawai_jam_kerja' => [
+        'Sovia Ranti' => 'Office Hour',
+        'Ridwan Zulpan' => 'Office Hour',
+        'Rizki Meilina' => 'Office Hour',
+        'Novie Fitriani Ishak' => 'Office Hour',
+        'Iis Nuraeni' => 'Office Hour',
+        'Aulia Nur Latifah' => 'Office Hour',
+        'Mita Novilia' => 'Office Hour',
+        'Evelin Utami Dewi' => 'Office Hour',
+    ],
+
     // Unit yang jadwalnya selalu Office Hour. Aturan unit ini menjadi acuan
     // utama agar data work_hour_type lama yang keliru tidak memilih jadwal shift.
     'unit_jam_kerja' => [
@@ -20,6 +32,7 @@ return [
         'Keuangan' => 'Office Hour',
         'Marketing/Humas/PKRS/Bussdev' => 'Office Hour',
         'GA dan Aset' => 'Office Hour',
+        'Human Capital' => 'Office Hour',
     ],
 
     // Fallback untuk pegawai yang jenis jam kerjanya belum diisi HC.

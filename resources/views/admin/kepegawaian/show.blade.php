@@ -128,7 +128,7 @@
                         <option value="">&mdash; Pilih jenis &mdash;</option>
                         @foreach (\App\Models\User::JENIS_JAM_KERJA as $jenis)
                             <option value="{{ $jenis }}"
-                                @selected(old('work_hour_type', $user->work_hour_type) === $jenis)>
+                                @selected(old('work_hour_type', \App\Support\WorkSchedule::jenis($user)) === $jenis)>
                                 {{ $jenis }}
                             </option>
                         @endforeach

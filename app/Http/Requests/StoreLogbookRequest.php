@@ -41,7 +41,7 @@ class StoreLogbookRequest extends FormRequest
             && ($tipeShift === 'kerja' || $this->dinasLuarTanpaFingerprint());
         $cuti = $this->input('jenis') === 'harian' && $this->boolean('is_cuti');
         $izinSakit = $this->input('jenis') === 'harian' && $this->boolean('is_izin_sakit');
-        $perluBukti = $dinasLuar || $cuti;
+        $perluBukti = $dinasLuar || $cuti || $izinSakit;
         $melengkapiBuktiIzinSakit = $this->melengkapiBuktiIzinSakit();
         $tanggalMinimum = now()->startOfMonth()->subMonth()->toDateString();
 
@@ -360,7 +360,7 @@ class StoreLogbookRequest extends FormRequest
             'jam_mulai'   => 'jam mulai',
             'jam_selesai' => 'jam selesai',
             'ringkasan'   => 'ringkasan kegiatan',
-            'bukti'       => 'bukti',
+            'bukti'       => $this->boolean('is_dinas_luar') ? 'surat tugas' : 'dokumen pendukung',
             'pernyataan'  => 'pernyataan',
         ];
     }
