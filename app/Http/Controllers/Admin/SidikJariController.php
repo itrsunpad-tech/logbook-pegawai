@@ -103,9 +103,10 @@ class SidikJariController extends Controller
         $shift = WorkSchedule::cocokkanDariTap($user, $waktuMasuk);
         $menitTerlambat = WorkSchedule::menitTerlambat($waktuMasuk, $shift);
         $tingkatTerlambat = WorkSchedule::tingkatTerlambat($menitTerlambat);
+        $tingkatKunci = (int) config('tardiness.tingkat_kunci_logbook_min', 3);
 
-        if (! $shift || ! $tingkatTerlambat || $tingkatTerlambat < 2) {
-            return back()->with('error', 'Akses hanya dapat dibuka untuk keterlambatan Tingkat 2 atau 3.');
+        if (! $shift || ! $tingkatTerlambat || $tingkatTerlambat < $tingkatKunci) {
+            return back()->with('error', "Akses hanya dapat dibuka untuk keterlambatan Tingkat {$tingkatKunci} ke atas.");
         }
 
         if (Logbook::query()->where('user_id', $user->id)->whereDate('tanggal', $tanggal)->where('jenis', Logbook::HARIAN)->exists()) {
@@ -356,7 +357,7 @@ class SidikJariController extends Controller
         $keyPegawaiTanggal = $user?->id.'|'.$tanggal;
         $logbookSudahDikirim = isset($logbookTerkirim[$keyPegawaiTanggal]);
         $aksesDibuka = $user && isset($aksesTerbuka[$keyPegawaiTanggal]) && ! $logbookSudahDikirim;
-        $logbookTerkunci = $isCheckIn && ! $logbookSudahDikirim && $tingkatTerlambat >= 2 && ! $aksesDibuka;
+        $logbookTerkunci = $isCheckIn && ! $logbookSudahDikirim && $tingkatTerlambat >= (int) config('tardiness.tingkat_kunci_logbook_min', 3) && ! $aksesDibuka;
 
         return [
             'id'             => $log->id,

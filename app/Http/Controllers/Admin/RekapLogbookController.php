@@ -135,7 +135,7 @@ class RekapLogbookController extends Controller
             'A' => 'Terlambat 2 (' . (config('tardiness.tingkat_1_maks_menit') + 1) . '–' . config('tardiness.tingkat_2_maks_menit') . ' menit)',
             'B' => $data['ringkasanKeterlambatan']['tingkat2_hari'] . ' hari',
             'C' => $data['ringkasanKeterlambatan']['tingkat2_durasi'],
-            'D' => 'Logbook tidak dapat diisi',
+            'D' => 'Logbook dapat diisi',
         ], ['A' => 8, 'B' => 4, 'C' => 4, 'D' => 4], 29);
         $sheetRows[] = $row(14, [
             'A' => 'Terlambat 3 (>' . config('tardiness.tingkat_2_maks_menit') . ' menit)',

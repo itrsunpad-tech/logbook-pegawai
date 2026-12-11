@@ -253,7 +253,9 @@ class StoreLogbookRequest extends FormRequest
                         $menitTerlambat = WorkSchedule::menitTerlambat($waktuTap, $shiftTap);
                         $tingkatTerlambat = WorkSchedule::tingkatTerlambat($menitTerlambat);
 
-                        if ($tingkatTerlambat !== null && $tingkatTerlambat >= 2) {
+                        $tingkatKunci = (int) config('tardiness.tingkat_kunci_logbook_min', 3);
+
+                        if ($tingkatTerlambat !== null && $tingkatTerlambat >= $tingkatKunci) {
                             $validator->errors()->add(
                                 'tanggal',
                                 "Terlambat {$tingkatTerlambat} · {$menitTerlambat} menit. Pengisian logbook harian terkunci."

@@ -1663,9 +1663,10 @@
     data-insentif-sampai='@json($akhirKalender->toDateString())'
     data-insentif-rate='@json(config("tardiness.insentif_persen_per_menit", 1))'
     data-potongan-makan='@json(config("tardiness.potongan_uang_makan_tingkat_2_per_hari", 20000))'
+    data-tingkat-kunci='@json((int) config("tardiness.tingkat_kunci_logbook_min", 3))'
     data-dibuka='@json($dibuka)'
     data-jenis-lama='@json($jenisLama)'
-            data-jenis-terkirim='@json($jenisTerkirim)'
+    data-jenis-terkirim='@json($jenisTerkirim)'
     data-banding-url="{{ route('logbook.banding', ['logbook' => '__ID__'], false) }}"
     data-old-banding='@json(old("keterangan_pegawai"))'
     data-old-banding-id='@json(old("logbook_id"))'
@@ -2265,6 +2266,7 @@ document.addEventListener('DOMContentLoaded', () => {
         waktu: row.dataset.checkIn || '',
     }]));
     const aksesLogbookDibuka = new Set(readData('akses-logbook') || []);
+    const tingkatKunciLogbook = Number(readData('tingkat-kunci') || 3);
     const keterlambatanTanggalDipilih = () => {
         const tanggal = dateInput?.value || '';
         const row = [...qsa('[data-absensi-row]')].find((item) => item.dataset.tanggal === tanggal);
@@ -2706,7 +2708,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const ringkasanTampil = tipe !== 'libur' && !modeKhusus;
         const keterlambatan = keterlambatanTanggalDipilih();
-        const adaPeringatanTerlambat = keterlambatan.tingkat >= 2 && !keterlambatan.aksesDibuka;
+        const adaPeringatanTerlambat = keterlambatan.tingkat >= tingkatKunciLogbook && !keterlambatan.aksesDibuka;
         const terkunciTerlambat = adaPeringatanTerlambat && !modeKhusus && !harianSudahDiisi;
         syncLateWarningBanner(adaPeringatanTerlambat && !modeKhusus && !harianSudahDiisi, keterlambatan.tingkat, keterlambatan.menit);
         syncDailyLockStatus(terkunciTerlambat, keterlambatan.tingkat, keterlambatan.menit, keterlambatan.waktu);
@@ -3070,7 +3072,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const tingkatTerlambat = keterlambatan.tingkat;
             const menitTerlambat = keterlambatan.menit;
             const aksesDibuka = form.id === 'harian-form' && aksesLogbookDibuka.has(formDate?.value || '');
-            const adaPeringatanTerlambat = form.id === 'harian-form' && tingkatTerlambat >= 2 && !aksesDibuka;
+            const adaPeringatanTerlambat = form.id === 'harian-form' && tingkatTerlambat >= tingkatKunciLogbook && !aksesDibuka;
             const entriHarianAda = form.id === 'harian-form' ? dailyEntryForDate(formDate?.value || '') : null;
             const entriBuktiSaja = form.id === 'harian-form' ? proofOnlyEntryForDate(formDate?.value || '') : null;
             const terkunciSudahDiisi = Boolean(entriHarianAda && !entriBuktiSaja);
