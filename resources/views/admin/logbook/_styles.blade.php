@@ -394,5 +394,60 @@
     @media (max-width: 560px) {
         .acc-bulk-sep { display: none; }
     }
+    /* ===== Halaman daftar: filter ===== */
+    #acc-list-filter { position: relative; z-index: 20; overflow: visible; }
+    #acc-list-filter .acc-filter { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; }
+    #acc-list-filter .acc-filter > div { min-width: 0; }
+    #acc-list-filter .lb-input { box-sizing: border-box; width: 100%; height: 44px; }
+    #acc-list-filter .acc-btn.acc-reset { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; }
+
+    /* Dropdown instalasi */
+    .acc-dd { position: relative; }
+    .acc-dd select.acc-dd-native { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+    #acc-list-filter .acc-dd-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 0; padding-bottom: 0; text-align: left; cursor: pointer; }
+    .acc-dd-trigger span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acc-dd-trigger i { flex: 0 0 auto; color: var(--muted); font-size: 11px; }
+    .acc-dd-panel { position: absolute; z-index: 30; top: calc(100% + 5px); left: 0; right: 0; box-sizing: border-box; padding: 6px; border: 1px solid #d3deee; border-radius: 12px; background: #fff; box-shadow: 0 14px 34px rgba(15,23,42,.18); scroll-margin-bottom: 12px; }
+    #acc-list-filter .acc-dd-panel .lb-input { height: 40px; margin: 0 0 5px; }
+    .acc-dd-list { position: relative; max-height: 252px; overflow-y: auto; overscroll-behavior: contain; }
+    .acc-dd-option { display: block; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-dark); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; }
+    .acc-dd-option:hover, .acc-dd-option:focus-visible { outline: 0; background: #f1f5fb; }
+    .acc-dd-option[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .acc-dd-empty { padding: 10px; color: var(--muted); font-size: 13px; }
+    .acc-dd-panel[hidden], .acc-dd-option[hidden], .acc-dd-empty[hidden] { display: none; }
+
+    /* ===== Halaman daftar: layar HP ===== */
+    @media (max-width: 600px) {
+        .acc-tabs.acc-tabs--list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+        .acc-tabs--list .acc-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border-radius: 12px; font-size: 12px; text-align: center; }
+        .acc-tabs--list .acc-tab b { margin: 0; font-size: 15px; }
+
+        #acc-list-filter .acc-filter { grid-template-columns: minmax(0, 1fr); }
+        #acc-list-filter .acc-btn.acc-reset { justify-self: stretch; height: 40px; }
+
+        /* Semua kartu pegawai: info di atas, jumlah entri dan tombol di bawah */
+        .acc-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+        .acc-row-right { justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--border); }
+        .acc-row .acc-btn { justify-content: center; min-width: 150px; min-height: 40px; }
+    }
+    /* ===== Bar pilih massal: layar HP ===== */
+    @media (max-width: 600px) {
+        .acc-bulk-bar {
+            left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            transform: none; box-sizing: border-box; max-width: none;
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px 8px; padding: 12px;
+        }
+        .acc-bulk-bar[hidden] { display: none; }
+        .acc-bulk-count { grid-column: 1; grid-row: 1; justify-self: start; }
+        .acc-bulk-all { grid-column: 2 / -1; grid-row: 1; justify-self: end; min-height: 28px; }
+        .acc-bulk-bar .acc-btn { grid-row: 2; width: 100%; min-height: 42px; padding: 6px 8px; font-size: 13px; }
+        .acc-bulk-bar #bulk-cancel { grid-column: 1; }
+        .acc-bulk-bar #bulk-reject-open { grid-column: 2; }
+        .acc-bulk-bar .acc-btn--ok { grid-column: 3; }
+
+        /* Ruang di bawah agar isi terakhir tidak tertutup bar */
+        .acc-page:has(.acc-bulk-bar:not([hidden])) { padding-bottom: 130px; }
+    }
 </style>
 @endpush

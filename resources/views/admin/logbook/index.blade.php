@@ -26,7 +26,7 @@
         ];
     @endphp
 
-    <div class="acc-tabs">
+    <div class="acc-tabs acc-tabs--list">
         @foreach ($tabs as $nama => $total)
             <a href="{{ route('admin.logbook.index', array_merge(request()->except('page'), ['status' => $nama])) }}"
                class="acc-tab {{ $status === $nama ? 'is-active' : '' }}">
@@ -117,11 +117,109 @@ document.addEventListener('DOMContentLoaded', () => {
     const unit = form.querySelector('[name="instalasi"]');
     unit?.addEventListener('change', () => form.requestSubmit());
     const name = form.querySelector('[name="q"]');
+    const stateKey = 'admin-acc-logbook-search-focus';
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(stateKey) || 'null');
+        const query = new URLSearchParams(window.location.search).get('q') || '';
+        if (saved && saved.query === query) {
+            sessionStorage.removeItem(stateKey);
+            name?.focus({ preventScroll: true });
+            name?.setSelectionRange(saved.cursor, saved.cursor);
+        }
+    } catch (_) { sessionStorage.removeItem(stateKey); }
     let timer;
     name?.addEventListener('input', () => {
         window.clearTimeout(timer);
-        timer = window.setTimeout(() => form.requestSubmit(), 350);
+        timer = window.setTimeout(() => {
+            try { sessionStorage.setItem(stateKey, JSON.stringify({ query: name.value, cursor: name.selectionStart ?? name.value.length })); } catch (_) {}
+            form.requestSubmit();
+        }, 800);
     });
+
+    if (unit) buatDropdown(unit);
+
+    // Dropdown pengganti tampilan <select>; nilai yang dikirim tetap dari <select> asli
+    function buatDropdown(select) {
+        const el = (tag, cls, text) => {
+            const node = document.createElement(tag);
+            if (cls) node.className = cls;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        };
+
+        const wrap = el('div', 'acc-dd');
+        select.before(wrap);
+        wrap.append(select);
+        select.classList.add('acc-dd-native');
+        select.tabIndex = -1;
+        select.setAttribute('aria-hidden', 'true');
+
+        const trigger = el('button', 'lb-input acc-dd-trigger');
+        trigger.type = 'button';
+        trigger.id = 'instalasi-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        form.querySelector('label[for="instalasi"]').htmlFor = trigger.id;
+        const icon = el('i', 'fa-solid fa-chevron-down');
+        icon.setAttribute('aria-hidden', 'true');
+        trigger.append(el('span', '', select.options[select.selectedIndex].textContent.trim()), icon);
+
+        const panel = el('div', 'acc-dd-panel');
+        panel.hidden = true;
+        const search = el('input', 'lb-input');
+        search.type = 'search';
+        search.placeholder = 'Cari instalasi...';
+        search.autocomplete = 'off';
+        search.setAttribute('aria-label', 'Cari instalasi');
+        const list = el('div', 'acc-dd-list');
+        list.setAttribute('role', 'listbox');
+        const empty = el('div', 'acc-dd-empty', 'Tidak ditemukan.');
+        empty.hidden = true;
+
+        const items = Array.from(select.options).map((option) => {
+            const item = el('button', 'acc-dd-option', option.textContent.trim());
+            item.type = 'button';
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', String(option.selected));
+            item.addEventListener('click', () => {
+                close();
+                if (select.value === option.value) return;
+                select.value = option.value;
+                trigger.querySelector('span').textContent = item.textContent;
+                select.dispatchEvent(new Event('change'));
+            });
+            list.append(item);
+            return item;
+        });
+
+        panel.append(search, list, empty);
+        wrap.append(trigger, panel);
+
+        const filter = () => {
+            const q = search.value.trim().toLocaleLowerCase('id-ID');
+            items.forEach((item) => item.hidden = !item.textContent.toLocaleLowerCase('id-ID').includes(q));
+            empty.hidden = items.some((item) => !item.hidden);
+        };
+        const close = () => {
+            panel.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+        };
+        const open = () => {
+            search.value = '';
+            filter();
+            panel.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            list.scrollTop = Math.max(0, items[select.selectedIndex].offsetTop - 40);
+            panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        };
+
+        trigger.addEventListener('click', () => panel.hidden ? open() : close());
+        search.addEventListener('input', filter);
+        // Enter di kotak pencarian tidak boleh langsung mengirim form
+        search.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+        wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); trigger.focus(); } });
+        document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+    }
 });
 </script>
 @endsection

@@ -181,10 +181,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('rekap-search-form');
     const input = form?.querySelector('input[name="q"]');
     if (!form || !input) return;
+    const stateKey = `admin-rekap-search-focus:${new URL(form.action, window.location.href).pathname}`;
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(stateKey) || 'null');
+        const query = new URLSearchParams(window.location.search).get('q') || '';
+        if (saved && saved.query === query) {
+            sessionStorage.removeItem(stateKey);
+            input.focus({ preventScroll: true });
+            input.setSelectionRange(saved.cursor, saved.cursor);
+        }
+    } catch (_) { sessionStorage.removeItem(stateKey); }
     let timer;
     input.addEventListener('input', () => {
         clearTimeout(timer);
-        timer = setTimeout(() => form.requestSubmit(), 350);
+        timer = setTimeout(() => {
+            try { sessionStorage.setItem(stateKey, JSON.stringify({ query: input.value, cursor: input.selectionStart ?? input.value.length })); } catch (_) {}
+            form.requestSubmit();
+        }, 800);
     });
 });
 </script>

@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" type="image/png" href="{{ asset('images/logo-unpad.png') }}?v=2">
     <title>Login - Logbook Pegawai</title>
 
@@ -26,6 +26,7 @@
 
         body {
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -33,6 +34,7 @@
             background: radial-gradient(ellipse at 15% 0%, rgba(37, 99, 235, 0.1), transparent 38%), #f2f5fa;
             color: var(--text);
             font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+            -webkit-text-size-adjust: 100%;
         }
 
         /* Kartu */
@@ -60,7 +62,7 @@
             padding: 24px 30px 28px;
             text-align: left;
             color: #fff;
-            /* [BARU] potong pendar yang bergerak & jadikan konteks tumpukan sendiri */
+            /* potong pendar yang bergerak & jadikan konteks tumpukan sendiri */
             overflow: hidden;
             isolation: isolate;
             background:
@@ -69,7 +71,7 @@
                 linear-gradient(160deg, #1e3a8a 0%, #1d4ed8 35%, #2563eb 65%, #38bdf8 100%);
         }
 
-        /* [BARU] Pendar gradasi yang bergerak pelan di belakang konten */
+        /* Pendar gradasi yang bergerak pelan di belakang konten */
         .card-top::before {
             content: "";
             position: absolute;
@@ -82,7 +84,7 @@
             animation: drift 22s ease-in-out infinite alternate;
         }
 
-        /* [BARU] Tanda plus yang melayang pelan ke atas (dekoratif) */
+        /* Tanda plus yang melayang pelan ke atas (dekoratif) */
         .plus {
             position: absolute;
             top: 100%;
@@ -147,7 +149,7 @@
             line-height: 1.6;
         }
 
-        /* [BARU] Teks panel kiri muncul berurutan */
+        /* Teks panel kiri muncul berurutan */
         .card-top .brand,
         .card-top h1,
         .card-top p {
@@ -226,7 +228,7 @@
             color: #b91c1c;
             font-size: 13px;
             line-height: 1.55;
-            /* [BARU] bergetar sebentar agar pesan error terlihat */
+            /* bergetar sebentar agar pesan error terlihat */
             animation: shake 0.4s ease-out both;
         }
 
@@ -246,12 +248,13 @@
             font-size: 14px;
             font-weight: 800;
             text-decoration: none;
-            /* [BARU] memotong kilau yang menyapu tombol */
+            /* memotong kilau yang menyapu tombol */
             overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
             transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease, transform 0.15s ease;
         }
 
-        /* [BARU] Kilau satu kali setelah reveal selesai */
+        /* Kilau satu kali setelah reveal selesai */
         .google-button::after {
             content: "";
             position: absolute;
@@ -320,7 +323,7 @@
 
         .google-button.is-loading .spinner { display: inline-block; }
 
-        /* [BARU] Panel kiri ikut merespons saat tombol sedang loading */
+        /* Panel kiri ikut merespons saat tombol sedang loading */
         .card.is-loading .ripple { animation-duration: 1.4s; }
         .card.is-loading .ripple.r2 { animation-delay: 0.7s; }
         .card.is-loading .sil .win { animation-duration: 1.6s; }
@@ -387,25 +390,25 @@
             to { transform: rotate(360deg); }
         }
 
-        /* [BARU] Pendar gradasi bergerak pelan */
+        /* Pendar gradasi bergerak pelan */
         @keyframes drift {
             from { transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1); }
             to   { transform: translate3d(5%, 4%, 0) rotate(12deg) scale(1.08); }
         }
 
-        /* [BARU] Tanda plus naik perlahan lalu memudar */
+        /* Tanda plus naik perlahan lalu memudar */
         @keyframes plusRise {
             0%       { transform: translateY(0) rotate(0deg); opacity: 0; }
             10%, 85% { opacity: 1; }
             100%     { transform: translateY(-540px) rotate(90deg); opacity: 0; }
         }
 
-        /* [BARU] Kilau menyapu tombol */
+        /* Kilau menyapu tombol */
         @keyframes shine {
             to { transform: translateX(120%); }
         }
 
-        /* [BARU] Pesan error bergetar */
+        /* Pesan error bergetar */
         @keyframes shake {
             0%   { transform: translateX(0); }
             25%  { transform: translateX(-5px); }
@@ -414,18 +417,73 @@
             100% { transform: translateX(0); }
         }
 
+        /* ===== Mobile / layar sempit ===== */
         @media (max-width: 680px) {
-            body { padding:12px; }
-            .card { max-width:440px; min-height:calc(100vh - 24px); grid-template-columns:1fr; grid-template-rows:minmax(260px, 42vh) 1fr; border-radius:22px; }
-            .card-top { padding:22px 26px 18px; }
-            .card-top h1 { margin-top:24px; padding-top:0; font-size:27px; }
-            .card-top p { font-size:13px; }
-            .sil { flex:1 1 auto; width:76%; max-height:38%; margin:12px auto 0; }
-            .card-body { padding:28px 25px 58px; }
-            .card-body h2 { font-size:22px; }
-            .google-button { margin-top:22px; }
-            /* [BARU] tanda plus disembunyikan di layar kecil */
+            body {
+                padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+            }
+
+            .card {
+                max-width: 440px;
+                /* penuh di layar kecil, tapi dibatasi di layar tinggi
+                   agar tidak ada ruang kosong di tengah */
+                min-height: min(calc(100vh - 24px), 640px);
+                min-height: min(calc(100dvh - 24px), 640px);
+                /* panel biru mengikuti isinya, sisa tinggi masuk ke panel putih */
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr;
+                border-radius: 22px;
+            }
+
+            .card-top { padding: 22px 26px 22px; }
+            .card-top h1 { margin-top: 26px; font-size: 27px; }
+            .card-top p { font-size: 13px; }
+
+            /* Gedung: lebar penuh, ditaruh di tengah sisa ruang panel biru
+               (bukan menempel di bawah teks) */
+            .sil {
+                flex: 0 0 auto;
+                width: 100%;
+                max-width: 360px;
+                max-height: none;
+                margin: 20px auto 0;
+                padding-top: 0;
+            }
+
+            .card-body { padding: 30px 25px 40px; }
+            .card-body h2 { font-size: 22px; }
+            .welcome-subtitle { font-size: 12.5px; }
+            .google-button { height: 52px; margin-top: 22px; font-size: 14.5px; }
+            .note { font-size: 12px; }
+
+            /* tanda plus disembunyikan di layar kecil */
             .plus { display: none; }
+        }
+
+        /* Layar sangat sempit (iPhone SE, Android kecil) */
+        @media (max-width: 360px) {
+            .card-top { padding: 18px 20px 18px; }
+            .card-top h1 { margin-top: 20px; font-size: 24px; }
+            .card-body { padding: 24px 18px 30px; }
+            .card-body h2 { font-size: 20px; }
+            .google-button { font-size: 13.5px; }
+        }
+
+        /* Layar pendek (HP kecil / mode lanskap) */
+        @media (max-width: 680px) and (max-height: 700px) {
+            .card-top h1 { margin-top: 16px; }
+            .sil { max-width: 300px; margin-top: 14px; }
+            .card-body { padding: 22px 25px 28px; }
+        }
+
+        /* Lanskap di HP: dua kolom tetap dipakai, perkecil tinggi */
+        @media (min-width: 681px) and (max-height: 520px) {
+            body { align-items: flex-start; padding: 12px; }
+            .card { min-height: 0; }
+            .card-top { padding: 18px 24px 18px; }
+            .card-top h1 { margin-top: 18px; }
+            .sil { max-height: 200px; }
+            .card-body { padding: 24px 26px 28px; }
         }
 
         /* Hormati pengguna yang mematikan animasi */
@@ -440,7 +498,6 @@
             .google-button, .google-button .arrow, .google-icon { transition: none; }
             .spinner { animation-duration: 1.6s; }
 
-            /* [BARU] animasi tambahan ikut dimatikan */
             .card-top .brand, .card-top h1, .card-top p,
             .card-top::before, .alert { animation: none; }
             .plus, .google-button::after { display: none; }
@@ -453,7 +510,7 @@
     <main class="card">
 
         <header class="card-top">
-            <!-- [BARU] Tanda plus melayang (dekoratif) -->
+            <!-- Tanda plus melayang (dekoratif) -->
             <span class="plus p1" aria-hidden="true">+</span>
             <span class="plus p2" aria-hidden="true">+</span>
             <span class="plus p3" aria-hidden="true">+</span>
@@ -469,8 +526,10 @@
             <h1>Logbook Pegawai</h1>
             <p>Catat kegiatan harian dan absensi Anda</p>
 
-            <!-- Siluet gedung rumah sakit -->
-            <svg class="sil" viewBox="260 262 900 445" aria-hidden="true">
+            <!-- Siluet gedung rumah sakit.
+                 viewBox dirapatkan ke isi gambar (sebelumnya ada ruang kosong di bawah)
+                 supaya gedung tidak terlihat mengambang ke atas. -->
+            <svg class="sil" viewBox="255 262 905 395" aria-hidden="true">
                 <defs>
                     <filter id="logo-mono" color-interpolation-filters="sRGB">
                         <feColorMatrix type="matrix"
@@ -517,7 +576,7 @@
 
         <section class="card-body">
             <h2>Selamat Datang Kembali</h2>
-            <!-- [BARU] Teks cadangan diganti tanggal hari ini lewat JavaScript di bawah -->
+            <!-- Teks cadangan diganti tanggal hari ini lewat JavaScript di bawah -->
             <p class="welcome-subtitle" id="welcome-date">Catat kegiatan harian dan absensi Anda.</p>
 
             @if ($errors->any() || session('error'))
@@ -548,7 +607,7 @@
 
     <script>
         (function () {
-            // [BARU] Tampilkan tanggal hari ini (mengikuti jam perangkat pengguna)
+            // Tampilkan tanggal hari ini (mengikuti jam perangkat pengguna)
             var dateEl = document.getElementById('welcome-date');
             if (dateEl) {
                 try {
@@ -567,7 +626,7 @@
 
             function setLoading(on) {
                 btn.classList.toggle('is-loading', on);
-                // [BARU] panel kiri ikut bereaksi saat loading
+                // panel kiri ikut bereaksi saat loading
                 if (card) card.classList.toggle('is-loading', on);
                 btn.setAttribute('aria-busy', on ? 'true' : 'false');
                 btn.setAttribute('aria-disabled', on ? 'true' : 'false');

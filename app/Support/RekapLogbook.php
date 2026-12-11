@@ -31,11 +31,16 @@ class RekapLogbook
             ->when($periode, fn ($query) => $query->whereDate('tanggal', '>=', $awalData)->whereDate('tanggal', '<=', $akhir))
             ->with('shift')->orderBy('tanggal')->orderBy('id')->get();
         $logbooks = $semuaLogbook->filter(fn (Logbook $item) => $dalamPeriode($item->tanggal->toDateString()))->values();
-        $adalahHarian = fn (Logbook $item) => $item->jenis === Logbook::HARIAN && !$item->is_cuti && !$item->is_izin_sakit;
-        $hariKerja = $logbooks->filter($adalahHarian);
-        $hariKerjaApproved = $hariKerja->where('status', Logbook::STATUS_DISETUJUI);
-        $approvedDates = $hariKerjaApproved->map(fn (Logbook $item) => $item->tanggal->toDateString())->unique()->flip();
-        $shiftHarianPerTanggal = $semuaLogbook->filter($adalahHarian)->keyBy(fn (Logbook $item) => $item->tanggal->toDateString());
+        // Monitoring menghitung semua entri harian, termasuk Dinas Luar, Izin/Sakit,
+        // dan Cuti. Gunakan cakupan yang sama untuk jumlah dan status approved.
+        $logbookHarian = $logbooks->where('jenis', Logbook::HARIAN);
+        $logbookHarianApproved = $logbookHarian->where('status', Logbook::STATUS_DISETUJUI);
+
+        // Entri khusus tidak dipakai untuk menentukan shift/tap absensi.
+        $adalahHariKerja = fn (Logbook $item) => $item->jenis === Logbook::HARIAN && !$item->is_cuti && !$item->is_izin_sakit;
+        $hariKerjaSemuaPeriode = $semuaLogbook->filter($adalahHariKerja);
+        $approvedDates = $logbookHarianApproved->map(fn (Logbook $item) => $item->tanggal->toDateString())->unique()->flip();
+        $shiftHarianPerTanggal = $hariKerjaSemuaPeriode->keyBy(fn (Logbook $item) => $item->tanggal->toDateString());
         $jadwalKerjaPegawai = WorkSchedule::jadwalKerja($user);
 
         $absensiPerHari = collect();
@@ -50,7 +55,7 @@ class RekapLogbook
                 ->orderBy('punched_at')
                 ->get();
             $absensiPerHari = WorkSchedule::kelompokkanTapPerHari($absensiPerHari)
-                ->map(function ($logs, $tanggal) use ($user, $shiftHarianPerTanggal, $jadwalKerjaPegawai) {
+                ->map(function ($logs, $tanggal) use ($user, $shiftHarianPerTanggal, $jadwalKerjaPegawai, $zona) {
                     $pemetaanTap = WorkSchedule::petakanCheckInCheckOut(
                         $user,
                         $logs,
@@ -70,6 +75,7 @@ class RekapLogbook
 
                     return [
                         'tanggal' => $tanggal,
+                        'waktu_masuk' => $waktuMasuk?->copy()->setTimezone($zona)->format('H:i'),
                         'menit' => $durasi,
                         'menit_terlambat' => $menitTerlambat,
                         'tingkat_terlambat' => WorkSchedule::tingkatTerlambat($menitTerlambat),
@@ -89,6 +95,11 @@ class RekapLogbook
         $tingkat1 = $dataTerlambat->where('tingkat_terlambat', 1);
         $tingkat2 = $dataTerlambat->where('tingkat_terlambat', 2);
         $tingkat3 = $dataTerlambat->where('tingkat_terlambat', 3);
+        $detailTerlambat = static fn ($hari) => $hari->map(fn (array $item) => [
+            'tanggal' => Carbon::parse($item['tanggal'], $zona)->format('d/m/Y'),
+            'waktu' => $item['waktu_masuk'],
+            'menit' => $item['menit_terlambat'],
+        ])->values()->all();
         $menitInsentifTigaBulan = (int) $absensiInsentif
             ->filter(fn (array $hari) => $hari['tingkat_terlambat'] === 1
                 && $hari['tanggal'] >= $awalInsentif && $hari['tanggal'] <= $refAkhir)
@@ -97,11 +108,14 @@ class RekapLogbook
             'total_menit' => (int) $dataTerlambat->sum('menit_terlambat'),
             'tingkat1_hari' => $tingkat1->count(),
             'tingkat1_menit' => (int) $tingkat1->sum('menit_terlambat'),
+            'tingkat1_detail' => $detailTerlambat($tingkat1),
             'tingkat2_hari' => $tingkat2->count(),
             'tingkat2_menit' => (int) $tingkat2->sum('menit_terlambat'),
+            'tingkat2_detail' => $detailTerlambat($tingkat2),
             'potongan_uang_makan' => $tingkat2->count() * (int) config('tardiness.potongan_uang_makan_tingkat_2_per_hari', 20000),
             'tingkat3_hari' => $tingkat3->count(),
             'tingkat3_menit' => (int) $tingkat3->sum('menit_terlambat'),
+            'tingkat3_detail' => $detailTerlambat($tingkat3),
             'insentif_menit_3_bulan' => $menitInsentifTigaBulan,
             'insentif_persen_3_bulan' => $menitInsentifTigaBulan * (int) config('tardiness.insentif_persen_per_menit', 1),
         ];
@@ -122,7 +136,7 @@ class RekapLogbook
         });
 
         $ringkasan = [
-            ['nama' => 'Logbook Harian', 'diisi' => $hariKerja->pluck('tanggal')->unique()->count(), 'approved' => $hariKerjaApproved->pluck('tanggal')->unique()->count(), 'menit' => $jamKerjaMenit, 'approved_menit' => $jamKerjaApprovedMenit, 'satuan' => 'hari'],
+            ['nama' => 'Logbook Harian', 'diisi' => $logbookHarian->pluck('tanggal')->unique()->count(), 'approved' => $logbookHarianApproved->pluck('tanggal')->unique()->count(), 'menit' => $jamKerjaMenit, 'approved_menit' => $jamKerjaApprovedMenit, 'satuan' => 'hari'],
             ['nama' => 'Lembur', 'diisi' => $lembur->count(), 'approved' => $lemburApproved->count(), 'menit' => $durasi($lembur), 'approved_menit' => $durasi($lemburApproved), 'satuan' => 'hari'],
             ['nama' => 'On Call', 'diisi' => $oncall->count(), 'approved' => $oncallApproved->count(), 'menit' => $durasi($oncall), 'approved_menit' => $durasi($oncallApproved), 'satuan' => 'kali'],
         ];

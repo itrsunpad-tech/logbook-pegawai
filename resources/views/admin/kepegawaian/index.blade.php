@@ -60,14 +60,28 @@
     .kp-index .kp-pagination .kp-page.is-active { border-color: #0b57d0; background: #0b57d0; color: #fff; }
     .kp-index .kp-pagination .kp-page.is-disabled { color: #94a3b8; }
     .kp-index .kp-pagination .kp-ellipsis { min-width: 18px; text-align: center; color: #6b778a; }
+    /* Tombol halaman memakai class .kp-page, sama dengan pembungkus halaman di _styles,
+       jadi lebar dan susunan flex-nya dikembalikan di sini */
+    .kp-index nav.kp-pagination a, .kp-index nav.kp-pagination span.kp-page, .kp-index nav.kp-pagination span.kp-ellipsis {
+        display: inline-flex; flex-direction: row; flex: 0 0 auto; gap: 0; width: auto; max-width: none;
+        min-width: 32px; height: 32px; margin: 0; padding: 0 6px; box-sizing: border-box;
+    }
+    .kp-index nav.kp-pagination span.kp-ellipsis { min-width: 18px; padding: 0; align-items: center; justify-content: center; border: 0; background: transparent; }
     @media (max-width: 640px) {
+        /* Tab: "Semua" selebar layar, sisanya dua kolom (email, lalu unit) */
+        .kp-index .kp-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .kp-index .kp-pill { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 40px; padding: 6px 11px; box-sizing: border-box; border-radius: 11px; font-size: 12px; line-height: 1.3; }
+        .kp-index .kp-pill:first-child { grid-column: 1 / -1; }
+        .kp-index .kp-pill b { margin: 0; }
         .kp-index .kp-row { flex-wrap: wrap; gap: 8px 10px; padding: 12px 14px; }
         .kp-index .kp-row-main { flex: 1 1 calc(100% - 58px); }
         .kp-index .kp-access { margin-left: 46px; }
         .kp-index .kp-row-arrow { margin-left: auto; }
-        .kp-index .kp-pager { align-items: flex-start; flex-direction: column; }
-        .kp-index nav.kp-pagination { width: 100%; justify-content: flex-start; }
-        .kp-index .kp-pagination .kp-pagination-links { flex-wrap: wrap; }
+        .kp-index .kp-pager { align-items: center; flex-direction: column; }
+        .kp-index nav.kp-pagination { width: 100%; justify-content: center; }
+        /* Satu baris: tombol mengecil bila nomor halamannya banyak */
+        .kp-index .kp-pagination .kp-pagination-links { width: 100%; justify-content: center; flex-wrap: nowrap; gap: 3px; }
+        .kp-index nav.kp-pagination a, .kp-index nav.kp-pagination span.kp-page { flex: 1 1 0; min-width: 0; max-width: 38px; height: 36px; padding: 0; }
     }
 </style>
 @endpush
@@ -147,12 +161,26 @@
         const input = form?.querySelector('input[name="q"]');
         if (!form || !input) return;
 
+        if (window.matchMedia('(max-width: 640px)').matches) input.placeholder = 'Cari nama, unit, jabatan...';
+
+        const stateKey = 'admin-kepegawaian-search-focus';
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(stateKey) || 'null');
+            const query = new URLSearchParams(window.location.search).get('q') || '';
+            if (saved && saved.query === query) {
+                sessionStorage.removeItem(stateKey);
+                input.focus({ preventScroll: true });
+                input.setSelectionRange(saved.cursor, saved.cursor);
+            }
+        } catch (_) { sessionStorage.removeItem(stateKey); }
+
         let searchTimer;
         input.addEventListener('input', function () {
             window.clearTimeout(searchTimer);
             searchTimer = window.setTimeout(function () {
+                try { sessionStorage.setItem(stateKey, JSON.stringify({ query: input.value, cursor: input.selectionStart ?? input.value.length })); } catch (_) {}
                 form.requestSubmit();
-            }, 350);
+            }, 800);
         });
     });
 </script>

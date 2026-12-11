@@ -10,6 +10,8 @@
     .rk-report-sub { margin-top:5px; color:#60728b; font-size:13px; }
     .rk-report-tools { display:flex; align-items:center; gap:8px; }
     .rk-report-btn { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:28px; padding:4px 8px; border:1px solid #cbd8eb; border-radius:7px; background:#fff; color:#145bd7; font-size:10px; font-weight:700; text-decoration:none; cursor:pointer; }
+    .rk-report-btn.rk-back { min-height:34px; padding:7px 12px; border-color:#145bd7; border-radius:9px; background:#145bd7; color:#fff; }
+    .rk-report-btn.rk-back:hover { border-color:#0f4db8; background:#0f4db8; }
     .rk-report-btn--primary { border-color:#dc2626; background:#dc2626; color:#fff; }
     .rk-report-btn--primary:hover { border-color:#b91c1c; background:#b91c1c; }
     .rk-report-btn--excel { border-color:#16834d; background:#16834d; color:#fff; }
@@ -27,6 +29,10 @@
     .rk-late-table tr:last-child td { border-bottom:0; }
     .rk-late-table td:not(:first-child),.rk-late-table th:not(:first-child) { white-space:nowrap; }
     .rk-late-table td:last-child { min-width:280px; white-space:normal; line-height:1.45; }
+    .rk-late-details { display:grid; gap:6px; }
+    .rk-late-details span { display:block; padding:4px 7px; border-radius:6px; background:#f6f8fc; color:#34445c; font-size:12px; font-variant-numeric:tabular-nums; }
+    .rk-late-table td.rk-late-date,.rk-late-table td.rk-late-time,.rk-late-table td.rk-late-minutes { white-space:nowrap; vertical-align:middle; }
+    .rk-late-table td.rk-late-minutes { color:#b42318; font-weight:650; }
     .rk-late-category { display:grid; justify-items:start; gap:3px; color:#8492a6; font-size:11px; font-weight:500; line-height:1.2; }
     .rk-late-category strong { display:inline-flex; padding:4px 8px; border-radius:999px; font-size:12px; font-weight:750; }
     .rk-late-category--tier1 strong { background:#eaf2ff; color:#2457a6; }
@@ -34,7 +40,7 @@
     .rk-late-category--tier3 strong { background:#fee2e2; color:#b91c1c; }
     .rk-late-incentive { margin:12px 0 0; padding-top:11px; border-top:1px solid #e2e9f2; color:#52647e; font-size:13px; }
     .rk-late-incentive strong { color:#34445c; }
-    .rk-export-tools { display:flex; align-items:center; justify-content:flex-end; gap:7px; margin-top:-8px; margin-bottom:-8px; }
+    .rk-export-tools { display:flex; align-items:center; justify-content:flex-start; gap:7px; margin-top:10px; margin-bottom:0; }
     .rk-report-table-wrap { overflow-x:auto; border:1px solid #d8e3f1; border-radius:14px; background:#fff; box-shadow:0 5px 18px rgba(29,55,90,.06); }
     .rk-report-table { width:100%; border-collapse:collapse; font-size:13px; }
     .rk-report-table th,.rk-report-table td { padding:14px 16px; border-bottom:1px solid #e5ebf3; text-align:left; white-space:nowrap; }
@@ -44,7 +50,7 @@
     .rk-report-table td:first-child { color:#1d2b40; font-weight:750; }
     .rk-report-table tbody tr:hover { background:#f8faff; }
     .rk-report-foot { color:#75869d; font-size:11px; }
-    @media(max-width:520px) { .rk-export-tools { margin:0; } }
+    @media(max-width:520px) { .rk-export-tools { margin:14px 0 0; } }
     @media print {
         @page { size:A4 landscape; margin:12mm; }
         body { background:#fff !important; }
@@ -55,8 +61,12 @@
         .rk-report { position:static; width:100%; max-width:none; margin:0; gap:12px; }
         .rk-report-tools,.rk-back { display:none !important; }
         .rk-late-card,.rk-report-table-wrap { box-shadow:none; }
-        .rk-late-table-wrap,.rk-report-table-wrap { overflow:visible; border-color:#9aa9bb; }
-        .rk-report-table,.rk-late-table { width:100%; table-layout:fixed; }
+        .rk-late-table-wrap,.rk-report-table-wrap { overflow:visible; border:1px solid #9aa9bb; border-radius:8px; }
+        .rk-report-table,.rk-late-table { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; }
+        .rk-report-table thead th:first-child,.rk-late-table thead th:first-child { border-top-left-radius:7px; }
+        .rk-report-table thead th:last-child,.rk-late-table thead th:last-child { border-top-right-radius:7px; }
+        .rk-report-table tbody tr:last-child td:first-child,.rk-late-table tbody tr:last-child td:first-child { border-bottom-left-radius:7px; }
+        .rk-report-table tbody tr:last-child td:last-child,.rk-late-table tbody tr:last-child td:last-child { border-bottom-right-radius:7px; }
         .rk-report-table th,.rk-report-table td,.rk-late-table th,.rk-late-table td { padding:8px 10px; border-color:#cbd5e1; font-size:10px; white-space:normal; overflow-wrap:anywhere; }
         .rk-report-table th { background:#edf2f7 !important; print-color-adjust:exact; }
         .rk-late-table th { background:#edf2f7 !important; print-color-adjust:exact; }
@@ -72,14 +82,13 @@
         <div>
             <h1 class="rk-report-title">Rekap Logbook Pegawai</h1>
             <p class="rk-report-sub">{{ $user->name }} · {{ $user->employee_jabatan ?: ($user->employee_instalasi ?: 'Pegawai') }}</p>
+            <div class="rk-export-tools rk-report-tools">
+                <a class="rk-report-btn rk-report-btn--excel" href="{{ route('admin.rekap.pegawai.excel', $user) }}"><i class="fa-solid fa-file-excel"></i> Unduh Excel</a>
+                <button class="rk-report-btn rk-report-btn--primary" type="button" onclick="window.print()"><i class="fa-solid fa-download"></i> Unduh PDF</button>
+            </div>
         </div>
         <a class="rk-report-btn rk-back" href="{{ route('admin.rekap.index', ['instalasi' => $user->employee_instalasi]) }}"><i class="fa-solid fa-arrow-left"></i> Kembali</a>
     </header>
-
-    <div class="rk-export-tools rk-report-tools">
-        <a class="rk-report-btn rk-report-btn--excel" href="{{ route('admin.rekap.pegawai.excel', $user) }}"><i class="fa-solid fa-file-excel"></i> Unduh Excel</a>
-        <button class="rk-report-btn rk-report-btn--primary" type="button" onclick="window.print()"><i class="fa-solid fa-download"></i> Unduh PDF</button>
-    </div>
 
     <div class="rk-report-table-wrap">
         <table class="rk-report-table">
@@ -109,19 +118,19 @@
         </div>
         <div class="rk-late-table-wrap">
             <table class="rk-late-table">
-                <thead><tr><th>Kategori</th><th>Jumlah</th><th>Durasi</th><th>Ketentuan</th></tr></thead>
+                <thead><tr><th>Kategori</th><th>Jumlah</th><th>Durasi total</th><th>Tanggal</th><th>Waktu check-in</th><th>Terlambat</th><th>Ketentuan</th></tr></thead>
                 <tbody>
                     @if ($ringkasanKeterlambatan['tingkat1_hari'] > 0)
-                        <tr><td><span class="rk-late-category rk-late-category--tier1"><strong>Terlambat 1</strong><span>1-{{ config('tardiness.tingkat_1_maks_menit') }} menit</span></span></td><td>{{ $ringkasanKeterlambatan['tingkat1_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat1_durasi'] }}</td><td>Logbook dapat diisi</td></tr>
+                        <tr><td><span class="rk-late-category rk-late-category--tier1"><strong>Terlambat 1</strong><span>1-{{ config('tardiness.tingkat_1_maks_menit') }} menit</span></span></td><td>{{ $ringkasanKeterlambatan['tingkat1_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat1_durasi'] }}</td><td class="rk-late-date"><div class="rk-late-details">@foreach ($ringkasanKeterlambatan['tingkat1_detail'] as $detail)<span>{{ $detail['tanggal'] }}</span>@endforeach</div></td><td class="rk-late-time"><div class="rk-late-details">@foreach ($ringkasanKeterlambatan['tingkat1_detail'] as $detail)<span>{{ $detail['waktu'] ?? '—' }}</span>@endforeach</div></td><td class="rk-late-minutes"><div class="rk-late-details">@foreach ($ringkasanKeterlambatan['tingkat1_detail'] as $detail)<span>{{ $detail['menit'] }} menit</span>@endforeach</div></td><td>Logbook dapat diisi</td></tr>
                     @endif
                     @if ($ringkasanKeterlambatan['tingkat2_hari'] > 0)
-                        <tr><td><span class="rk-late-category rk-late-category--tier2"><strong>Terlambat 2</strong><span>{{ config('tardiness.tingkat_1_maks_menit') + 1 }}-{{ config('tardiness.tingkat_2_maks_menit') }} menit</span></span></td><td>{{ $ringkasanKeterlambatan['tingkat2_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat2_durasi'] }}</td><td>Tidak dapat mengisi logbook</td></tr>
+                        <tr><td><span class="rk-late-category rk-late-category--tier2"><strong>Terlambat 2</strong><span>{{ config('tardiness.tingkat_1_maks_menit') + 1 }}-{{ config('tardiness.tingkat_2_maks_menit') }} menit</span></span></td><td>{{ $ringkasanKeterlambatan['tingkat2_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat2_durasi'] }}</td><td class="rk-late-date"><div class="rk-late-details">@foreach ($ringkasanKeterlambatan['tingkat2_detail'] as $detail)<span>{{ $detail['tanggal'] }}</span>@endforeach</div></td><td class="rk-late-time"><div class="rk-late-details">@foreach ($ringkasanKeterlambatan['tingkat2_detail'] as $detail)<span>{{ $detail['waktu'] ?? '—' }}</span>@endforeach</div></td><td class="rk-late-minutes"><div class="rk-late-details">@foreach ($ringkasanKeterlambatan['tingkat2_detail'] as $detail)<span>{{ $detail['menit'] }} menit</span>@endforeach</div></td><td>Tidak dapat mengisi logbook</td></tr>
                     @endif
                     @if ($ringkasanKeterlambatan['tingkat3_hari'] > 0)
-                        <tr><td><span class="rk-late-category rk-late-category--tier3"><strong>Terlambat 3</strong><span>&gt;{{ config('tardiness.tingkat_2_maks_menit') }} menit</span></span></td><td>{{ $ringkasanKeterlambatan['tingkat3_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat3_durasi'] }}</td><td>Tidak dapat mengisi logbook</td></tr>
+                        <tr><td><span class="rk-late-category rk-late-category--tier3"><strong>Terlambat 3</strong><span>&gt;{{ config('tardiness.tingkat_2_maks_menit') }} menit</span></span></td><td>{{ $ringkasanKeterlambatan['tingkat3_hari'] }} hari</td><td>{{ $ringkasanKeterlambatan['tingkat3_durasi'] }}</td><td class="rk-late-date"><div class="rk-late-details">@foreach ($ringkasanKeterlambatan['tingkat3_detail'] as $detail)<span>{{ $detail['tanggal'] }}</span>@endforeach</div></td><td class="rk-late-time"><div class="rk-late-details">@foreach ($ringkasanKeterlambatan['tingkat3_detail'] as $detail)<span>{{ $detail['waktu'] ?? '—' }}</span>@endforeach</div></td><td class="rk-late-minutes"><div class="rk-late-details">@foreach ($ringkasanKeterlambatan['tingkat3_detail'] as $detail)<span>{{ $detail['menit'] }} menit</span>@endforeach</div></td><td>Tidak dapat mengisi logbook</td></tr>
                     @endif
                     @if ($totalTerlambat === 0)
-                        <tr><td colspan="4">Belum ada keterlambatan tercatat.</td></tr>
+                        <tr><td colspan="7">Belum ada keterlambatan tercatat.</td></tr>
                     @endif
                 </tbody>
             </table>

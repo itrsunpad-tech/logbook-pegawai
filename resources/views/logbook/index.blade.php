@@ -782,18 +782,91 @@
     .rw-foot-btn--primary { border-color:#145bd7; background:#145bd7; color:#fff; }
     .rw-foot-btn--primary:hover { border-color:#084bbd; background:#084bbd; color:#fff; }
 
-    @media (max-width: 700px) {
-        .rw-meta { grid-template-columns: 1fr; gap: 12px; }
+    /* Detail logbook: bottom sheet untuk mobile */
+    @keyframes rw-sheet-in {
+        from { transform: translateY(100%); }
+        to   { transform: translateY(0); }
+    }
 
-        .rw-modal {
-            padding: 10px;
-            align-items: flex-end;
-        }
+    /* Kunci scroll halaman di belakang modal */
+    html.rw-lock, html.rw-lock body { overflow: hidden; }
+
+    @media (max-width: 700px) {
+        .rw-modal { padding: 0; align-items: flex-end; }
 
         .rw-box {
-            max-height: calc(100vh - 20px);
-            border-radius: 20px 20px 12px 12px;
+            max-width: none;
+            max-height: 92vh;
+            max-height: 92dvh;
+            border-radius: 20px 20px 0 0;
+            animation: rw-sheet-in .24s ease-out;
+            position: relative;
         }
+
+        /* handle kecil di atas sheet */
+        .rw-box::before {
+            content: "";
+            position: absolute;
+            top: 8px; left: 50%;
+            width: 36px; height: 4px;
+            margin-left: -18px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            z-index: 1;
+        }
+
+        .rw-head { padding: 22px 16px 12px; gap: 10px; }
+        .rw-head-icon { width: 36px; height: 36px; flex-basis: 36px; font-size: 16px; border-radius: 10px; }
+        .rw-title { font-size: 16px; }
+        .rw-sub-row { font-size: 12.5px; }
+        .rw-close { width: 36px; height: 36px; flex-basis: 36px; }
+
+        .rw-body {
+            padding: 14px 16px 6px;
+            gap: 14px;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* meta jadi baris: label kiri, nilai kanan */
+        .rw-meta { grid-template-columns: 1fr; gap: 0; padding: 2px 14px; }
+        .rw-meta-item {
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .rw-meta-item:last-child { border-bottom: 0; }
+        .rw-meta-value { text-align: right; font-size: 13.5px; }
+        #rw-meta-jenis { justify-content: flex-end; }
+
+        .rw-section--kegiatan,
+        #rw-keterangan-wrap,
+        #rw-banding-history-wrap { padding: 11px 13px 12px; }
+        .rw-text { font-size: 14px; }
+
+        .rw-proof-link { min-height: 54px; padding: 9px 10px; gap: 10px; }
+        .rw-proof-icon { width: 38px; height: 38px; flex-basis: 38px; font-size: 18px; }
+        .rw-proof-name { font-size: 13px; }
+
+        /* textarea banding: 16px agar iOS tidak auto-zoom */
+        #rw-banding-textarea { font-size: 16px; }
+
+        /* footer: tombol penuh, aman dari home indicator */
+        .rw-foot {
+            padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+            gap: 8px;
+            border-top: 1px solid #e2e8f0;
+            background: #fff;
+        }
+        .rw-foot-btn { flex: 1; height: 44px; padding: 0 12px; }
+
+        /* modal pilih tanggal: baris detail boleh turun ke bawah */
+        .kal-logbook-detail { flex-wrap: wrap; }
+        .kal-logbook-detail .riwayat-item-detail { flex: 1 1 100%; }
+        .rw-detail-btn { height: 34px; }
     }
 
 
@@ -825,6 +898,12 @@
 .lb-special-info { background:#f1f4f9; color:#334155; }
 .lb-special-info i { color:#105bd7; }
 .lb-dinas-prompt { margin:-3px 0 8px; color:#475569; font-size:12px; }
+@media (max-width:600px) {
+    .lb-main-tabs { display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:8px; margin-bottom:14px; padding:0; }
+    .lb-main-tab { width:100%; min-width:0; min-height:44px; justify-content:center; gap:9px; padding:9px 12px; font-size:13px; line-height:1.25; }
+    .lb-main-tab-label { min-width:0; white-space:normal; }
+    .lb-type-button { min-height:56px; }
+}
 </style>
 @endpush
 
@@ -1301,7 +1380,7 @@
                     <div class="lb-late-box">
                         <div class="lb-late-total">
                             <span class="lb-monitor-kpi-stat-label">Hari terlambat</span>
-                            <strong class="lb-monitor-kpi-stat-value"><span id="monitor-total-terlambat">0</span> <small>hari · <span id="monitor-total-terlambat-menit">0</span> menit</small></strong>
+                            <strong class="lb-monitor-kpi-stat-value"><span id="monitor-total-terlambat">0</span> <small>hari · <span id="monitor-total-terlambat-menit">0 jam 00 menit</span></small></strong>
                         </div>
                         <div class="lb-late-breakdown">
                             <div class="lb-late-breakdown-head"><span>Kategori</span><span>Jumlah</span><span>Durasi</span></div>
@@ -2086,10 +2165,15 @@ document.addEventListener('DOMContentLoaded', () => {
         rwBandingSubmit.classList.toggle('is-hidden', !bandingDapatDiajukan);
 
         rwModal.classList.add('is-open');
+        // Kunci scroll halaman di belakang modal (penting untuk mobile)
+        document.documentElement.classList.add('rw-lock');
         rwModal.querySelector('.rw-body').scrollTop = 0;
     }
 
-    const closeRiwayatModal = () => rwModal.classList.remove('is-open');
+    const closeRiwayatModal = () => {
+        rwModal.classList.remove('is-open');
+        document.documentElement.classList.remove('rw-lock');
+    };
 
     qs('#rw-modal-tutup').addEventListener('click', closeRiwayatModal);
     qs('#rw-modal-selesai').addEventListener('click', closeRiwayatModal);
@@ -2663,7 +2747,7 @@ document.addEventListener('DOMContentLoaded', () => {
             shiftDisplay.style.display = isCuti || isIzinSakit ? 'none' : '';
             if (harianSudahDiisi) shiftDisplay.placeholder = '';
             if (harianSudahDiisi && !isCuti && !isIzinSakit) {
-                shiftDisplay.value = shiftTersimpan || '';
+                shiftDisplay.value = dinasLuar ? 'Dinas Luar' : (shiftTersimpan || '');
             } else if (dinasLuar) {
                 shiftDisplay.value = 'Dinas Luar';
             } else if (!isCuti && !isIzinSakit) {
@@ -2879,7 +2963,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateTier(1, tingkat1);
         updateTier(2, tingkat2);
         updateTier(3, tingkat3);
-        qs('#monitor-total-terlambat-menit').textContent = totalMenit([...tingkat1, ...tingkat2, ...tingkat3]);
+        qs('#monitor-total-terlambat-menit').textContent = formatDuration(totalMenit([...tingkat1, ...tingkat2, ...tingkat3]));
         const pages = Math.max(1, Math.ceil(filtered.length / 10));
         window.monitorPage = Math.min(window.monitorPage || 1, pages);
         rows.forEach((row) => { row.hidden = true; });
