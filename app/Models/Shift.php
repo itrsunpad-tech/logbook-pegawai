@@ -20,6 +20,8 @@ class Shift extends Model
 
     public const JENIS_SHIFT_6 = 'Shift 6';
 
+    public const JENIS_SHIFT_7 = 'Shift 7';
+
     public const JENIS = [
         self::JENIS_OFFICE_HOUR,
         self::JENIS_SHIFT_1,
@@ -28,6 +30,7 @@ class Shift extends Model
         self::JENIS_SHIFT_4,
         self::JENIS_SHIFT_5,
         self::JENIS_SHIFT_6,
+        self::JENIS_SHIFT_7,
     ];
 
     protected $fillable = [

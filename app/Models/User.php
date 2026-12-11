@@ -208,8 +208,10 @@ class User extends Authenticatable
         /** Pilihan jenis jam kerja pegawai (kolom work_hour_type). Kuncinya sama dengan config/work_schedules.php. */
     public const JENIS_JAM_KERJA = [
         'Office Hour',
+        'Office Hour (Radiologi)',
         'Shift Reguler',
         'Shift Rajal',
+        'Shift Rajal Kemnaker',
         'Shift Gizi & Linen',
         'Shift Hemodialisa',
         'NA dan Ambulans',

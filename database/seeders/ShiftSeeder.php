@@ -20,6 +20,14 @@ class ShiftSeeder extends Seeder
                 'is_kerja' => true,
                 'urutan' => 1,
             ],
+            [
+                'nama' => 'OH Radiologi',
+                'jenis' => 'Office Hour',
+                'jam_mulai' => '08:00:00',
+                'jam_selesai' => '15:00:00',
+                'is_kerja' => true,
+                'urutan' => 19,
+            ],
             // Shift
             [
                 'nama' => 'Pagi Reguler',
@@ -117,6 +125,30 @@ class ShiftSeeder extends Seeder
                 'jam_selesai' => '07:00:00',
                 'is_kerja' => true,
                 'urutan' => 15,
+            ],
+            [
+                'nama' => 'OH Rajal Kemnaker',
+                'jenis' => 'Shift 7',
+                'jam_mulai' => '09:00:00',
+                'jam_selesai' => '16:00:00',
+                'is_kerja' => true,
+                'urutan' => 16,
+            ],
+            [
+                'nama' => 'Pagi Rajal Kemnaker',
+                'jenis' => 'Shift 7',
+                'jam_mulai' => '07:00:00',
+                'jam_selesai' => '14:00:00',
+                'is_kerja' => true,
+                'urutan' => 17,
+            ],
+            [
+                'nama' => 'Siang Rajal Kemnaker',
+                'jenis' => 'Shift 7',
+                'jam_mulai' => '13:00:00',
+                'jam_selesai' => '20:00:00',
+                'is_kerja' => true,
+                'urutan' => 18,
             ],
             // Status Umum
             [

@@ -176,7 +176,7 @@ class WorkSchedule
         $jadwal = config('work_schedules.jenis_jam_kerja', [])[$jenis];
 
         return match ($jenis) {
-            'Office Hour' => ['oh' => $jadwal, 'shift' => [], 'middle' => []],
+            'Office Hour', 'Office Hour (Radiologi)' => ['oh' => $jadwal, 'shift' => [], 'middle' => []],
             'Middle' => ['oh' => [], 'shift' => [], 'middle' => $jadwal],
             default => ['oh' => [], 'shift' => $jadwal, 'middle' => []],
         };
@@ -413,6 +413,10 @@ class WorkSchedule
 
         if ($shift->nama === 'Pagi Gizi & Linen') {
             return 'Shift Pagi (Gizi & Linen)';
+        }
+
+        if ($shift->nama === 'OH Rajal Kemnaker') {
+            return 'OH Rajal Kemnaker';
         }
 
         if (preg_match('/^OH\s+(.+)$/u', $shift->nama, $matches)) {
