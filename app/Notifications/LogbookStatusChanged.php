@@ -22,12 +22,18 @@ class LogbookStatusChanged extends Notification
 
     public function toDatabase(object $notifiable): array
     {
-        $jenis = match ($this->logbook->jenis) {
-            Logbook::HARIAN => 'Logbook Harian',
-            Logbook::LEMBUR => 'Lembur',
-            Logbook::ONCALL => 'On Call',
-            default => 'Logbook',
-        };
+        $jenis = $this->logbook->is_cuti
+            ? 'Logbook Cuti'
+            : ($this->logbook->is_izin_sakit
+                ? 'Logbook Izin/Sakit'
+                : ($this->logbook->is_dinas_luar
+                    ? 'Logbook Dinas Luar'
+                    : match ($this->logbook->jenis) {
+                        Logbook::HARIAN => 'Logbook Harian',
+                        Logbook::LEMBUR => 'Logbook Lembur',
+                        Logbook::ONCALL => 'Logbook On Call',
+                        default => 'Logbook',
+                    }));
 
         $message = "{$jenis} tanggal {$this->logbook->tanggal->format('d/m/Y')} ";
         $message .= $this->status === Logbook::STATUS_DISETUJUI

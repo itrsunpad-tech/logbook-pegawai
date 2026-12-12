@@ -75,8 +75,8 @@ class LogbookController extends Controller
             $filter,
             $status
         )
-            ->orderBy('tanggal')   // dari yang paling lama, biar review urut
-            ->orderBy('id')
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 

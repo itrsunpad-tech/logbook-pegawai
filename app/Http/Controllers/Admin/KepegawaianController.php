@@ -108,6 +108,7 @@ class KepegawaianController extends Controller
             ->pluck($kolom)
             ->merge($baku)
             ->when($nilaiSaatIni, fn (Collection $c, string $nilai) => $c->push($nilai))
+            ->when($kolom === 'employee_jabatan', fn (Collection $c) => $c->reject(fn (string $nilai) => $nilai === 'Koordinator Diklitlat'))
             ->filter()
             ->unique()
             ->sortBy(fn (string $nilai) => mb_strtolower($nilai))

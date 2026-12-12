@@ -123,10 +123,24 @@
     .lb-locked-notice-title { display:block; margin-bottom:3px; color:#b91c1c; font-size:14px; font-weight:800; }
     .lb-locked-notice-copy { margin:0; color:#7f4444; font-size:12px; line-height:1.55; }
     .lb-locked-notice-copy br { display:block; content:""; margin-top:2px; }
-    .lb-locked-notice--filled { margin-top:10px; border-color:#bbf7d0; background:#f0fdf4; color:#166534; }
-    .lb-locked-notice--filled > i,
-    .lb-locked-notice--filled .lb-locked-notice-title { color:#15803d; }
-    .lb-locked-notice--filled .lb-locked-notice-copy { color:#3f6f50; }
+    /*  Kartu status logbook: blok tanggal + label status  */
+    .lb-locked-notice--filled { gap:16px; margin-top:10px; padding:16px; border-color:#dfe5ee; border-radius:14px; background:#fff; color:#142033; box-shadow:0 4px 14px rgba(20,32,51,.07); }
+    .lb-entry-date { flex:0 0 68px; align-self:center; overflow:hidden; border:1px solid #d5deed; border-radius:12px; background:#fff; text-align:center; }
+    .lb-entry-date-weekday { display:block; padding:3px 0; background:#1d5fd0; color:#fff; font-size:11px; font-weight:700; line-height:16px; }
+    .lb-entry-date-day { display:block; padding-top:4px; color:#142033; font-size:26px; font-weight:800; line-height:30px; }
+    .lb-entry-date-month { display:block; padding-bottom:5px; color:#52607a; font-size:11px; font-weight:600; line-height:16px; }
+    .lb-entry-body { display:flex; min-width:0; flex-direction:column; align-items:flex-start; gap:6px; }
+    .lb-entry-notice-heading { display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+    .lb-locked-notice--filled .lb-locked-notice-title { margin:0; color:#142033; font-size:15px; line-height:22px; }
+    .lb-locked-notice--filled .lb-locked-notice-copy { color:#52607a; font-size:13px; line-height:20px; }
+    .lb-locked-notice--filled [data-entry-sent-at] { color:#5f6b80; font-size:12px; line-height:18px; }
+    .lb-locked-notice--filled [data-entry-sent-at]:empty { display:none; }
+    .lb-entry-status-pill { padding:2px 10px; border-radius:999px; background:#eef1f6; color:#53657e; font-size:12px; font-weight:700; line-height:20px; }
+    .lb-entry-status-pill:empty { display:none; }
+    .lb-entry-notice--pending .lb-entry-status-pill,.lb-entry-notice--appeal .lb-entry-status-pill { background:#fff3d9; color:#855400; }
+    .lb-entry-notice--approved .lb-entry-status-pill { background:#e4f4ea; color:#12653a; }
+    .lb-entry-notice--rejected .lb-entry-status-pill { background:#fdeae8; color:#a3211a; }
+    @media(max-width:460px) { .lb-locked-notice--filled { gap:12px; padding:14px; } .lb-entry-date { flex-basis:56px; } .lb-entry-date-month,.lb-entry-date-weekday { font-size:10px; } .lb-entry-date-day { font-size:22px; } }
     #harian-form .lb-declaration,
     .lb-form[data-jenis-panel="lembur"] .lb-declaration,
     .lb-form[data-jenis-panel="oncall"] .lb-declaration { border-top:0; }
@@ -884,10 +898,31 @@
     #harian-ringkasan-box { margin-top:22px; } /* jarak tab Jenis Keterangan ke kotak Ringkasan Kegiatan */
 
     /*  Notifikasi logbook tersimpan: tombol "Lihat di kalender"  */
-    .lb-filled-link { display:inline-flex; align-items:center; gap:7px; min-height:36px; margin-top:10px; padding:0 14px; border:1px solid #9fd8b8; border-radius:9px; background:#fff; color:#166534; font-size:13px; font-weight:700; cursor:pointer; transition:background .16s ease,border-color .16s ease; }
-    .lb-filled-link:hover { background:#f0fbf4; border-color:#5fbf8a; }
-    .lb-filled-link:focus-visible { outline:2px solid #15803d; outline-offset:2px; }
-    .lb-filled-link i { font-size:12px; }
+    .lb-filled-link { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:32px; margin-top:4px; padding:0 12px; border:1px solid #b9cbee; border-radius:8px; background:#fff; color:#1d5fd0; font-size:12px; font-weight:700; cursor:pointer; transition:background-color .15s ease,border-color .15s ease; }
+    .lb-filled-link i { font-size:11px; transition:transform .15s ease; }
+    .lb-filled-link i:first-child { display:none; }
+    .lb-filled-link:hover { border-color:#1d5fd0; background:#edf3fd; }
+    .lb-filled-link:hover i:last-child { transform:translateY(2px); }
+    .lb-filled-link:active { background:#dfeafc; }
+    .lb-filled-link:focus-visible { outline:2px solid #1d5fd0; outline-offset:2px; }
+    .lb-entry-notice--rejected .lb-filled-link { border-color:#1d5fd0; background:#1d5fd0; color:#fff; }
+    .lb-entry-notice--rejected .lb-filled-link:hover { border-color:#17499f; background:#17499f; }
+    .lb-entry-notice--rejected .lb-filled-link:active { background:#123f8c; }
+    @media(prefers-reduced-motion:reduce) { .lb-filled-link,.lb-filled-link i { transition:none; } .lb-filled-link:hover i:last-child { transform:none; } }
+    /*  Penanda setelah berhasil kirim  */
+    .lb-locked-notice--filled.is-baru { border-color:#1d5fd0; }
+    .lb-locked-notice--filled.is-baru .lb-entry-notice-heading::before { content:'\2713  Berhasil dikirim'; padding:2px 10px; border-radius:999px; background:#12653a; color:#fff; font-size:12px; font-weight:700; line-height:20px; white-space:pre; }
+    .lb-locked-notice--filled.is-animasi { animation:lbBaruMuncul .5s ease-out, lbBaruCincin 1.2s ease-out .4s 3; }
+    .lb-locked-notice--filled.is-animasi .lb-entry-date { animation:lbBaruPop .6s ease-out .3s both; }
+    .lb-locked-notice--filled.is-animasi .lb-entry-notice-heading::before { animation:lbBaruPop .5s ease-out .5s both; }
+    @keyframes lbBaruMuncul { 0% { transform:scale(.96); } 60% { transform:scale(1.015); } 100% { transform:scale(1); } }
+    @keyframes lbBaruCincin { 0% { box-shadow:0 0 0 0 rgba(29,95,208,.45); } 100% { box-shadow:0 0 0 14px rgba(29,95,208,0); } }
+    @keyframes lbBaruPop { 0% { opacity:0; transform:scale(.6); } 70% { opacity:1; transform:scale(1.1); } 100% { opacity:1; transform:scale(1); } }
+    @media(prefers-reduced-motion:reduce) { .lb-locked-notice--filled.is-animasi,.lb-locked-notice--filled.is-animasi .lb-entry-date,.lb-locked-notice--filled.is-animasi .lb-entry-notice-heading::before { animation:none; } }
+    .lb-entry-body { flex:1; }
+    .lb-entry-notice-heading { flex-direction:row; flex-wrap:wrap; align-self:stretch; justify-content:space-between; align-items:center; }
+    .lb-entry-status-pill { order:2; }
+    .lb-locked-notice--filled.is-baru .lb-entry-notice-heading::before { order:-1; flex:0 0 100%; padding:0; background:none; color:#12653a; transform-origin:left; }
     .lb-cal-grid .lb-cal-day.is-focus { border:2px solid #0b57d0 !important; background:#eaf2ff !important; color:#0b57d0 !important; box-shadow:0 0 0 5px rgba(11,87,208,.18) !important; transition:box-shadow .2s ease; }
 
     /*  Aksen biru dirapikan: garis kartu form jadi aksen utama  */
@@ -1074,11 +1109,16 @@
             </div>
 
             <div class="lb-locked-notice lb-locked-notice--filled" id="harian-filled-notice" role="status" hidden>
-                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                <div>
-                    <strong class="lb-locked-notice-title" id="harian-filled-title">Logbook harian telah tersimpan</strong>
+                <div class="lb-entry-date">
+                    <span class="lb-entry-date-weekday" data-entry-weekday></span>
+                    <span class="lb-entry-date-day" data-entry-day></span>
+                    <span class="lb-entry-date-month" data-entry-month></span>
+                </div>
+                <div class="lb-entry-body">
+                    <div class="lb-entry-notice-heading"><span class="lb-entry-status-pill" data-entry-status></span><strong class="lb-locked-notice-title" id="harian-filled-title">Logbook telah terkirim</strong></div>
                     <p class="lb-locked-notice-copy" id="harian-filled-copy">Logbook pada tanggal ini sudah tersimpan. Klik Lihat di kalender untuk melihat detail pengisian.</p>
-                    <button type="button" class="lb-filled-link" data-goto-calendar>
+                    <p class="lb-locked-notice-copy" data-entry-sent-at></p>
+                    <button type="button" class="lb-filled-link" data-goto-calendar data-entry-action>
                         <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
                         Lihat di kalender
                         <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
@@ -1211,11 +1251,16 @@
             @include('logbook._status_cuti')
 
             <div class="lb-locked-notice lb-locked-notice--filled" data-extra-entry-notice role="status" hidden>
-                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                <div>
-                    <strong class="lb-locked-notice-title" data-extra-entry-title>Logbook telah tersimpan</strong>
+                <div class="lb-entry-date">
+                    <span class="lb-entry-date-weekday" data-entry-weekday></span>
+                    <span class="lb-entry-date-day" data-entry-day></span>
+                    <span class="lb-entry-date-month" data-entry-month></span>
+                </div>
+                <div class="lb-entry-body">
+                    <div class="lb-entry-notice-heading"><span class="lb-entry-status-pill" data-entry-status></span><strong class="lb-locked-notice-title" data-extra-entry-title>Logbook telah terkirim</strong></div>
                     <p class="lb-locked-notice-copy" data-extra-entry-copy></p>
-                    <button type="button" class="lb-filled-link" data-goto-calendar>
+                    <p class="lb-locked-notice-copy" data-entry-sent-at></p>
+                    <button type="button" class="lb-filled-link" data-goto-calendar data-entry-action>
                         <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
                         Lihat di kalender
                         <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
@@ -1296,11 +1341,16 @@
             @include('logbook._status_cuti')
 
             <div class="lb-locked-notice lb-locked-notice--filled" data-extra-entry-notice role="status" hidden>
-                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                <div>
-                    <strong class="lb-locked-notice-title" data-extra-entry-title>Logbook telah tersimpan</strong>
+                <div class="lb-entry-date">
+                    <span class="lb-entry-date-weekday" data-entry-weekday></span>
+                    <span class="lb-entry-date-day" data-entry-day></span>
+                    <span class="lb-entry-date-month" data-entry-month></span>
+                </div>
+                <div class="lb-entry-body">
+                    <div class="lb-entry-notice-heading"><span class="lb-entry-status-pill" data-entry-status></span><strong class="lb-locked-notice-title" data-extra-entry-title>Logbook telah terkirim</strong></div>
                     <p class="lb-locked-notice-copy" data-extra-entry-copy></p>
-                    <button type="button" class="lb-filled-link" data-goto-calendar>
+                    <p class="lb-locked-notice-copy" data-entry-sent-at></p>
+                    <button type="button" class="lb-filled-link" data-goto-calendar data-entry-action>
                         <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
                         Lihat di kalender
                         <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
@@ -2356,13 +2406,67 @@ document.addEventListener('DOMContentLoaded', () => {
             day: 'numeric', month: 'long', year: 'numeric',
         });
     };
+    const updateSubmittedNotice = (notice, item, jenis, tanggal, jenisForm = null) => {
+        if (!notice || !item) return;
+        const jenisAktual = item.jenis || jenis;
+        const tipe = item.is_cuti ? 'Cuti'
+            : item.is_izin_sakit ? 'Izin/Sakit'
+                : item.is_dinas_luar ? 'Dinas Luar'
+                    : ({ lembur: 'Lembur', oncall: 'On Call', harian: 'Logbook Harian' }[jenisAktual] || 'Logbook Harian');
+        const status = item.status || 'Menunggu';
+        const bandingMenunggu = item.status_banding === 'Menunggu';
+        const statusKey = bandingMenunggu ? 'appeal'
+            : status === 'Disetujui' ? 'approved'
+                : status === 'Ditolak' ? 'rejected' : 'pending';
+        const titleText = bandingMenunggu ? `Banding ${tipe}` : tipe;
+        const statusText = { appeal: 'Menunggu keputusan', approved: 'Disetujui', rejected: 'Ditolak', pending: 'Menunggu persetujuan' }[statusKey];
+        const dateText = formatFullDate(tanggal);
+        const bedaJenisLemburOnCall = ['lembur', 'oncall'].includes(jenisForm)
+            && ['lembur', 'oncall'].includes(jenisAktual)
+            && jenisForm !== jenisAktual;
+        const copyText = bedaJenisLemburOnCall
+            ? `${tipe} tanggal ${dateText} sudah tercatat. Lembur dan On Call tidak dapat diajukan bersamaan pada tanggal yang sama.`
+            : bandingMenunggu
+            ? 'Alasan banding sudah dikirim dan sedang ditinjau.'
+            : status === 'Disetujui'
+                ? 'Sudah disetujui.'
+                : status === 'Ditolak'
+                    ? 'Lihat alasannya, lalu ajukan banding bila diperlukan.'
+                    : 'Sudah dikirim dan sedang menunggu persetujuan.';
+        const title = qs('#harian-filled-title', notice) || qs('[data-extra-entry-title]', notice);
+        const copy = qs('#harian-filled-copy', notice) || qs('[data-extra-entry-copy]', notice);
+        const sentAt = qs('[data-entry-sent-at]', notice);
+        const action = qs('[data-entry-action]', notice);
+        const pill = qs('[data-entry-status]', notice);
+        const month = qs('[data-entry-month]', notice);
+        const day = qs('[data-entry-day]', notice);
+        const weekday = qs('[data-entry-weekday]', notice);
+        notice.classList.remove('lb-entry-notice--pending', 'lb-entry-notice--approved', 'lb-entry-notice--rejected', 'lb-entry-notice--appeal');
+        notice.classList.add(`lb-entry-notice--${statusKey}`);
+        if (title) title.textContent = titleText;
+        if (copy) copy.textContent = copyText;
+        if (sentAt) sentAt.textContent = !bandingMenunggu && item.created_at ? `Dikirim ${item.created_at}` : '';
+        if (action) {
+            action.classList.remove('lb-entry-action--pending', 'lb-entry-action--approved', 'lb-entry-action--rejected', 'lb-entry-action--appeal');
+            action.classList.add(`lb-entry-action--${statusKey}`);
+            action.innerHTML = `<i class="fa-solid ${status === 'Ditolak' ? 'fa-scale-balanced' : 'fa-calendar-days'}" aria-hidden="true"></i>${status === 'Ditolak' ? 'Lihat alasan dan banding' : 'Lihat detail'}<i class="fa-solid fa-arrow-down" aria-hidden="true"></i>`;
+        }
+        if (pill) pill.textContent = statusText;
+        if (tanggal) {
+            const [y, m, d] = tanggal.split('-').map(Number);
+            if (month) month.textContent = new Date(y, m - 1, d).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
+            if (day) day.textContent = d;
+            if (weekday) weekday.textContent = new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'long' });
+        }
+    };
     const syncExtraEntryNotice = () => {
         ['lembur', 'oncall'].forEach((jenis) => {
             const form = qs(`[data-jenis-panel="${jenis}"]`);
             if (!form) return;
 
             const tanggal = qs('input[name="tanggal"]', form)?.value || '';
-            const jenisTerisi = ENTRI_TAMBAHAN[tanggal] || null;
+            const itemTerisi = ENTRI_TAMBAHAN[tanggal] || null;
+            const jenisTerisi = itemTerisi?.jenis || null;
             const fieldset = qs('[data-form-fields]', form);
             const notice = qs('[data-extra-entry-notice]', form);
             if (!fieldset || !notice) return;
@@ -2372,12 +2476,8 @@ document.addEventListener('DOMContentLoaded', () => {
             fieldset.disabled = tanggalSudahTerisi;
             notice.hidden = !tanggalSudahTerisi;
             if (tanggalSudahTerisi) {
-                const namaJenis = jenisTerisi === 'lembur' ? 'lembur' : 'on call';
-                const judul = qs('[data-extra-entry-title]', notice);
-                const salinan = qs('[data-extra-entry-copy]', notice);
                 const tombolKalender = qs('[data-goto-calendar]', notice);
-                if (judul) judul.textContent = `${jenisTerisi === 'lembur' ? 'Lembur' : 'On call'} telah tersimpan`;
-                if (salinan) salinan.textContent = `Logbook ${namaJenis} tanggal ${formatFullDate(tanggal)} sudah tersimpan. Klik Lihat di kalender untuk melihat detail pengisian.`;
+                updateSubmittedNotice(notice, itemTerisi, jenisTerisi, tanggal, jenis);
                 if (tombolKalender) tombolKalender.dataset.tanggal = tanggal;
             }
         });
@@ -2715,19 +2815,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (filledNotice) filledNotice.hidden = !harianSudahDiisi;
         // Teks notifikasi mengikuti jenis keterangan yang tersimpan
-        const namaJenisHarian = entriHarianAda?.is_cuti
-            ? 'cuti'
-            : (entriHarianAda?.is_izin_sakit || hanyaUnggahBukti)
-                ? 'izin/sakit'
-                : entriHarianAda?.is_dinas_luar
-                    ? 'dinas luar'
-                    : 'harian';
-        const tanggalLengkap = formatFullDate(tanggalTerpilih);
-        const judulHarian = { harian: 'Logbook harian', 'dinas luar': 'Dinas luar', 'izin/sakit': 'Izin/sakit', cuti: 'Cuti' }[namaJenisHarian];
-        if (filledTitle) filledTitle.textContent = `${judulHarian} telah tersimpan`;
-        if (filledCopy) filledCopy.textContent = hanyaUnggahBukti
-            ? `Logbook izin/sakit tanggal ${tanggalLengkap} sudah tersimpan. Silakan lengkapi dokumen pendukung di bawah; jenis keterangan dan ringkasan tidak dapat diubah.`
-            : `Logbook ${namaJenisHarian} tanggal ${tanggalLengkap} sudah tersimpan. Klik Lihat di kalender untuk melihat detail pengisian.`;
+        if (harianSudahDiisi) updateSubmittedNotice(filledNotice, entriHarianAda, 'harian', tanggalTerpilih);
+        else filledNotice?.classList.remove('lb-entry-notice--pending', 'lb-entry-notice--approved', 'lb-entry-notice--rejected', 'lb-entry-notice--appeal');
         const filledLink = filledNotice ? qs('[data-goto-calendar]', filledNotice) : null;
         if (filledLink) filledLink.dataset.tanggal = tanggalTerpilih;
 
@@ -3012,9 +3101,20 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (error) { kirimanTerakhir = null; }
     const kirimanTersimpan = kirimanTerakhir?.jenis && kirimanTerakhir?.tanggal
         && ((DATA[kirimanTerakhir.tanggal] || []).some((item) => item.jenis === kirimanTerakhir.jenis)
-            || ENTRI_TAMBAHAN[kirimanTerakhir.tanggal] === kirimanTerakhir.jenis)
+            || ENTRI_TAMBAHAN[kirimanTerakhir.tanggal]?.jenis === kirimanTerakhir.jenis)
         ? kirimanTerakhir
         : null;
+
+    // Sorot kartu yang baru saja terkirim. Penanda hilang jika tanggal diganti.
+    const tandaiBaruDikirim = (notif, panel) => {
+        const inputTanggal = qs('input[name="tanggal"]', panel);
+        const tanggalKirim = inputTanggal?.value;
+        notif.classList.add('is-baru', 'is-animasi');
+        setTimeout(() => notif.classList.remove('is-animasi'), 4500);
+        inputTanggal?.addEventListener('change', () => {
+            if (inputTanggal.value !== tanggalKirim) notif.classList.remove('is-baru', 'is-animasi');
+        });
+    };
 
     const jenisAwal = JENIS_LAMA || JENIS_TERKIRIM || kirimanTersimpan?.jenis;
     if (jenisAwal) {
@@ -3034,6 +3134,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const panel = qs(`[data-jenis-panel="${jenisAwal}"]`);
                 const notif = panel ? [...qsa('.lb-locked-notice--filled', panel)].find((item) => !item.hidden) : null;
                 notif?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (notif) setTimeout(() => tandaiBaruDikirim(notif, panel), 450);
             }, 350);
         }
     }
@@ -3329,7 +3430,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             detailButton.type = 'button';
             detailButton.append(
-                el('i', 'fa-solid fa-file-lines'),
+                el('i', 'fa-solid fa-eye'),
                 document.createTextNode(' Detail')
             );
             detailButton.addEventListener('click', () => openRiwayatModal(date, item));

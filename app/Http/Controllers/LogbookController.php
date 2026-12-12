@@ -52,7 +52,12 @@ class LogbookController extends Controller
             ->get();
         $entriTambahanPerTanggal = $logbooks
             ->filter(fn (Logbook $item) => in_array($item->jenis, [Logbook::LEMBUR, Logbook::ONCALL], true))
-            ->mapWithKeys(fn (Logbook $item) => [$item->tanggal->toDateString() => $item->jenis])
+            ->mapWithKeys(fn (Logbook $item) => [$item->tanggal->toDateString() => [
+                'jenis' => $item->jenis,
+                'status' => $item->status,
+                'status_banding' => $item->status_banding,
+                'created_at' => $item->created_at?->timezone(FingerprintLog::TZ_TAMPIL)->locale('id')->translatedFormat('d M Y, H:i'),
+            ]])
             ->all();
 
         $pegawai = Auth::user();
@@ -646,6 +651,7 @@ class LogbookController extends Controller
             'bukti_tipe' => $ekstensiBukti,
             'keterangan_pegawai' => $item->keterangan_pegawai,
             'status_banding' => $item->status_banding,
+            'created_at' => $item->created_at?->timezone(FingerprintLog::TZ_TAMPIL)->locale('id')->translatedFormat('d M Y, H:i'),
         ];
 
         // Opsional: hanya dikirim kalau kolomnya memang ada di tabel logbooks
