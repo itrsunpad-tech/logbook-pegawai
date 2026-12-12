@@ -1597,7 +1597,7 @@
         <div class="header-inner">
 
             {{-- Logo + nama aplikasi --}}
-            <a href="{{ route('logbook.index') }}" class="brand">
+            <a href="{{ auth()->user()?->isHidden() ? route('admin.dashboard') : route('logbook.index') }}" class="brand">
                 <img
                     src="{{ asset('images/logo-rsup-unpad.png') }}"
                     alt="Rumah Sakit UNPAD"

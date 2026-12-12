@@ -30,7 +30,7 @@ class KepegawaianController extends Controller
         $status = $filter['status'] ?? 'semua';
         $kata   = $filter['q'] ?? null;
 
-        $pegawai = User::query()
+            $pegawai = User::tampil()
             ->when($status === 'terdaftar', fn ($q) => $q->whereNotNull('email'))
             ->when($status === 'belum', fn ($q) => $q->whereNull('email'))
             ->when($status === 'unit_ada', fn ($q) => $q->whereNotNull('employee_unit')->where('employee_unit', '!=', ''))
@@ -48,11 +48,11 @@ class KepegawaianController extends Controller
             ->withQueryString();
 
         $jumlah = [
-            'semua'      => User::count(),
-            'terdaftar'  => User::whereNotNull('email')->count(),
-            'belum'      => User::whereNull('email')->count(),
-            'unit_ada'   => User::whereNotNull('employee_unit')->where('employee_unit', '!=', '')->count(),
-            'unit_belum' => User::where(fn ($q) => $q->whereNull('employee_unit')->orWhere('employee_unit', ''))->count(),
+            'semua'      => User::tampil()->count(),
+            'terdaftar'  => User::tampil()->whereNotNull('email')->count(),
+            'belum'      => User::tampil()->whereNull('email')->count(),
+            'unit_ada'   => User::tampil()->whereNotNull('employee_unit')->where('employee_unit', '!=', '')->count(),
+            'unit_belum' => User::tampil()->where(fn ($q) => $q->whereNull('employee_unit')->orWhere('employee_unit', ''))->count(),
         ];
 
         return view('admin.kepegawaian.index', compact('pegawai', 'status', 'jumlah'));

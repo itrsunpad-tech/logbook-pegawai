@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'bukan.dummy' => \App\Http\Middleware\EnsureNotHiddenAccount::class,
             'fingerprint.token' => \App\Http\Middleware\VerifyFingerprintToken::class,
         ]);
     })

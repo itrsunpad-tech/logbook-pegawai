@@ -47,7 +47,7 @@ Route::post('/logout', function (Request $request) {
 })->middleware('auth')->name('logout');
 
 // Logbook
-Route::middleware('auth')
+Route::middleware(['auth', 'bukan.dummy'])
     ->prefix('logbook')
     ->name('logbook.')
     ->group(function () {

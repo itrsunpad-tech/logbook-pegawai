@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -258,6 +259,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_hidden' => 'boolean',
         ];
     }
 
@@ -269,6 +271,35 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
+    }
+
+    /**
+     * Akun teknis (mis. dummy IT): tidak tampil di data pegawai dan tanpa akses logbook.
+     */
+    public function isHidden(): bool
+    {
+        return (bool) $this->is_hidden;
+    }
+
+    /**
+     * Hanya akun yang boleh tampil di daftar pegawai.
+     * Pakai: User::tampil()->...
+     */
+    public function scopeTampil(Builder $query): Builder
+    {
+        return $query->where('is_hidden', false);
+    }
+
+    /**
+     * Akun tersembunyi tidak bisa dibuka lewat URL /admin/kepegawaian/{id}
+     * (hasilnya 404), walaupun ID-nya ditebak.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        return $this->newQuery()
+            ->tampil()
+            ->where($field ?? $this->getRouteKeyName(), $value)
+            ->first();
     }
 
     /**
