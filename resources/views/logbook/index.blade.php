@@ -1018,6 +1018,11 @@
 .lb-dinas-fields { border-color:#d3deee; background:#fafbfd; }
 .lb-special-info { background:#f1f4f9; color:#334155; }
 .lb-special-info i { color:#105bd7; }
+    .lb-duration-toast { position:fixed; z-index:1400; top:50%; left:50%; display:flex; width:max-content; max-width:calc(100vw - 32px); align-items:center; gap:10px; padding:14px 19px; border:1px solid #fecaca; border-radius:12px; background:#fff; color:#991b1b; box-shadow:0 12px 32px rgba(15,23,42,.2); font-size:14px; font-weight:700; line-height:1.45; text-align:left; transform:translate(-50%,-50%); animation:lb-duration-toast-in .16s ease-out; }
+    .lb-duration-toast[hidden] { display:none; }
+    .lb-duration-toast i { color:#dc2626; }
+    .lb-duration-info { width:fit-content; max-width:100%; margin:8px 0 12px; }
+    @keyframes lb-duration-toast-in { from { opacity:0; transform:translate(-50%,calc(-50% + 6px)); } to { opacity:1; transform:translate(-50%,-50%); } }
 .lb-dinas-prompt { margin:-3px 0 8px; color:#475569; font-size:12px; }
 @media (max-width:600px) {
     .lb-main-tabs { display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:8px; margin-bottom:14px; padding:0; }
@@ -1082,13 +1087,11 @@
                 <button type="button" data-jenis="lembur" class="lb-type-button">
                     <i class="fa-solid fa-business-time"></i>
                     Lembur
-                    <span class="lb-type-sub">Maks. 1x/hari · tidak digabung On Call</span>
                 </button>
 
                 <button type="button" data-jenis="oncall" class="lb-type-button lb-type-button--wide">
                     <i class="fa-solid fa-phone"></i>
                     On Call
-                    <span class="lb-type-sub">Maks. {{ $maksOncall }}x/hari · tidak digabung Lembur</span>
                 </button>
             </div>
         </div>
@@ -1313,6 +1316,7 @@
             method="POST"
             action="{{ route('logbook.store') }}"
             data-jenis-panel="lembur"
+            data-min-duration="{{ $minJam * 60 }}"
             class="lb-card lb-form"
         >
             @csrf
@@ -1379,9 +1383,10 @@
                 </div>
             </div>
 
-            <p class="lb-note">
-                Durasi minimal lembur {{ $minJam }} jam.
-            </p>
+            <div class="lb-special-info lb-duration-info" role="note">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                <span>Durasi minimal lembur {{ $minJam }} jam.</span>
+            </div>
 
             <div class="lb-field">
                 <div class="lb-activity-control" data-activity-control>
@@ -1403,6 +1408,7 @@
             method="POST"
             action="{{ route('logbook.store') }}"
             data-jenis-panel="oncall"
+            data-min-duration="{{ $minJamOncall * 60 }}"
             class="lb-card lb-form"
         >
             @csrf
@@ -1469,9 +1475,10 @@
                 </div>
             </div>
 
-            <p class="lb-note">
-                Durasi minimal on call {{ $minJamOncall }} jam.
-            </p>
+            <div class="lb-special-info lb-duration-info" role="note">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                <span>Durasi minimal on call {{ $minJamOncall }} jam.</span>
+            </div>
 
             <div class="lb-field">
                 <div class="lb-activity-control" data-activity-control>
@@ -2473,6 +2480,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // Tampilkan form sesuai jenis logbook yang dipilih.
     const typeButtons = qsa('[data-jenis]');
     const forms = qsa('[data-jenis-panel]');
+    const durationToast = document.createElement('div');
+    durationToast.className = 'lb-duration-toast';
+    durationToast.setAttribute('role', 'alert');
+    durationToast.setAttribute('aria-live', 'assertive');
+    durationToast.hidden = true;
+    const durationToastIcon = document.createElement('i');
+    durationToastIcon.className = 'fa-solid fa-circle-exclamation';
+    durationToastIcon.setAttribute('aria-hidden', 'true');
+    const durationToastText = document.createElement('span');
+    durationToast.append(durationToastIcon, durationToastText);
+    document.body.append(durationToast);
+    let durationToastTimer = null;
+    const showDurationToast = (message) => {
+        window.clearTimeout(durationToastTimer);
+        durationToastText.textContent = message;
+        durationToast.hidden = false;
+        durationToastTimer = window.setTimeout(() => { durationToast.hidden = true; }, 4000);
+    };
     const shiftSelect = qs('#harian-shift-select');
     const shiftDisplay = qs('#harian-shift-display');
     const shiftHelp = qs('#harian-shift-help');
@@ -3415,6 +3440,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const needsAutoSchedule = form.id === 'harian-form' && autoFingerprintSchedule;
         const formDate = qs('input[name="tanggal"]', form);
+        const timeStartInput = qs('input[name="jam_mulai"]', form);
+        const timeEndInput = qs('input[name="jam_selesai"]', form);
+        const durationMinimum = Number(form.dataset.minDuration || 0);
+        const selectedDuration = () => {
+            if (!durationMinimum || !timeStartInput?.value || !timeEndInput?.value) return null;
+            const toMinutes = (value) => {
+                const [hour, minute] = value.split(':').map(Number);
+                return hour * 60 + minute;
+            };
+            const start = toMinutes(timeStartInput.value);
+            const end = toMinutes(timeEndInput.value);
+            return end >= start ? end - start : null;
+        };
         const declarationCheck = qs('.lb-declaration-check', form);
         const submitWrap = qs('.lb-submit-wrap', form);
         const sync = () => {
@@ -3432,6 +3470,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const terkunciSudahDiisi = Boolean(entriHarianAda && !entriBuktiSaja);
             const perluBuktiSaja = Boolean(entriBuktiSaja);
             const terkunciTerlambat = adaPeringatanTerlambat && !modeKhusus && !entriHarianAda;
+            const durasiDipilih = selectedDuration();
+            const durasiKurang = durasiDipilih !== null && durasiDipilih < durationMinimum;
             if (form.id === 'harian-form') syncLateWarningBanner(adaPeringatanTerlambat && !modeKhusus && !entriHarianAda, tingkatTerlambat, menitTerlambat);
             if (form.id === 'harian-form') syncDailyLockStatus(terkunciTerlambat, tingkatTerlambat, menitTerlambat, keterlambatan.waktu);
             if (declarationCheck) declarationCheck.style.display = terkunciTerlambat || terkunciSudahDiisi ? 'none' : '';
@@ -3449,7 +3489,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             submit.disabled = !checkbox.checked || tanggalTerkunciCuti || terkunciTerlambat || terkunciSudahDiisi
                 || (perluBuktiSaja && !dinasBuktiInput?.files?.length)
-                || (needsAutoSchedule && !shiftSelect?.value);
+                || (needsAutoSchedule && !shiftSelect?.value)
+                || durasiKurang;
         };
 
         checkbox.addEventListener('change', sync);
@@ -3462,6 +3503,14 @@ document.addEventListener('DOMContentLoaded', () => {
             modeCheckboxes.forEach((mode) => mode.addEventListener('change', sync));
             [cutiStartInput, cutiEndInput].forEach((input) => input?.addEventListener('change', sync));
         }
+        [timeStartInput, timeEndInput].forEach((input) => input?.addEventListener('change', () => {
+            sync();
+            const duration = selectedDuration();
+            if (duration !== null && duration < durationMinimum) {
+                const jenis = form.dataset.jenisPanel === 'oncall' ? 'On Call' : 'Lembur';
+                showDurationToast(`Durasi minimal ${jenis} ${durationMinimum / 60} jam.`);
+            }
+        }));
         sync();
 
         form.addEventListener('submit', (event) => {

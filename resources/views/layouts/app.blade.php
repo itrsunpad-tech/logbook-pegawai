@@ -543,7 +543,12 @@
         }
 
         .lb-type-button {
+            min-height: 56px;
             padding: 10px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
             border: 1px solid var(--border-input);
             border-radius: 11px;
             background: #f7f9fc;
