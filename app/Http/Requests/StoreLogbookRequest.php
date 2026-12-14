@@ -270,6 +270,7 @@ class StoreLogbookRequest extends FormRequest
             $tanggalTerkunci = Logbook::query()
                 ->where('user_id', $this->user()->id)
                 ->whereDate('tanggal', $tanggalCek)
+                ->where('jenis', $jenis)
                 ->where(function ($query) {
                     $query->whereNull('is_cuti')->orWhere('is_cuti', false);
                 })
@@ -328,17 +329,15 @@ class StoreLogbookRequest extends FormRequest
 
             if (in_array($jenis, ['lembur', 'oncall'], true)) {
                 $jenisLama = (clone $logbookTanggal)
-                    ->whereIn('jenis', ['lembur', 'oncall'])
+                    ->where('jenis', $jenis)
                     ->value('jenis');
 
                 if ($jenisLama !== null) {
                     $namaJenisLama = $jenisLama === 'lembur' ? 'Lembur' : 'On Call';
-
-                    $pesan = $jenisLama === $jenis
-                        ? "{$namaJenisLama} tanggal ini sudah diisi (maksimal 1 kali)."
-                        : "Sudah ada {$namaJenisLama}. Pilih Lembur atau On Call, tidak bisa keduanya.";
-
-                    $validator->errors()->add('tanggal', $pesan);
+                    $validator->errors()->add(
+                        'tanggal',
+                        "{$namaJenisLama} tanggal ini sudah diisi (maksimal 1 kali)."
+                    );
                 }
             }
         });

@@ -122,7 +122,7 @@
             <div class="acc-meta-row">
                 <div class="acc-submitted">
                     <i class="fa-regular fa-clock" aria-hidden="true"></i>
-                    Dikirim {{ $lb->created_at?->format('d/m/Y, H:i') }}
+                    Dikirim {{ $lb->created_at?->copy()->timezone(\App\Models\FingerprintLog::TZ_TAMPIL)->format('d/m/Y, H:i') }} WIB
                 </div>
                 @if ($detail !== '')
                     <div class="acc-detail"><i class="fa-solid fa-briefcase" aria-hidden="true"></i> {{ $detail }}</div>

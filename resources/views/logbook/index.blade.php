@@ -58,6 +58,10 @@
     .lb-main-tab { flex:1; min-height:44px; display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid #cbd8eb; border-radius:11px; background:linear-gradient(180deg,#fff,#f5f8fd); color:#34445c; font-size:13px; font-weight:700; cursor:pointer; transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,background .16s ease; }
     .lb-main-tab:hover { transform:translateY(-1px); border-color:#7ca9f3; box-shadow:0 5px 12px rgba(29,78,160,.1); }
     .lb-main-tab.is-active { border-color:#145bd7; background:linear-gradient(135deg,#1764e8,#084bbd); color:#fff; box-shadow:0 5px 14px rgba(20,91,215,.22); }
+    .lb-main-tab:active,.lb-type-button:active,.lb-cal-btn:active,.lb-cal-day:active { transform:scale(.98); }
+    @media(prefers-reduced-motion:reduce) {
+        .lb-main-tab,.lb-type-button,.lb-dinas-toggle { transition:none !important; }
+    }
     .lb-monitor-filters { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin:12px 0 16px; }
     .lb-monitor-filters label { display:grid; gap:5px; color:var(--muted); font-size:11px; font-weight:700; }
     .lb-monitor-filters input,.lb-monitor-filters select { min-height:36px; padding:6px 9px; border:1px solid var(--border); border-radius:8px; background:#f8fafc; color:var(--text); font:inherit; }
@@ -768,6 +772,75 @@
         color: #94a3b8;
     }
 
+    .rw-edit-form { display:grid; gap:8px; }
+    .rw-edit-form .lb-textarea { min-height:124px; font-size:14px; }
+    .rw-edit-count { color:#718198; font-size:11px; text-align:right; }
+    .rw-edit-feedback { margin:0; font-size:12px; line-height:1.45; }
+    .rw-edit-feedback--error { color:#b42318; }
+    .rw-edit-feedback--success {
+        position:fixed;
+        z-index:600;
+        top:0;
+        left:50%;
+        display:flex;
+        align-items:center;
+        gap:10px;
+        width:max-content;
+        max-width:calc(100vw - 32px);
+        box-sizing:border-box;
+        padding:13px 18px;
+        border:1px solid #bbf7d0;
+        border-radius:14px;
+        background:#f0fdf4;
+        color:#167244;
+        font-size:13px;
+        font-weight:700;
+        line-height:1.45;
+        box-shadow:0 12px 32px rgba(15,23,42,.2);
+        transform:translateX(-50%);
+        animation:rw-edit-alert-in .18s ease-out;
+    }
+    .rw-edit-feedback--success::before {
+        content:'✓';
+        flex:0 0 22px;
+        width:22px;
+        height:22px;
+        display:grid;
+        place-items:center;
+        border-radius:50%;
+        background:#dcfce7;
+        color:#15803d;
+        font-size:14px;
+        font-weight:800;
+    }
+    .rw-edit-feedback--success.rw-edit-feedback--error {
+        border-color:#fecaca;
+        background:#fff5f5;
+        color:#b42318;
+    }
+    .rw-edit-feedback--success.rw-edit-feedback--error::before {
+        content:'!';
+        background:#fee2e2;
+        color:#b91c1c;
+    }
+    .rw-edit-feedback--success.rw-edit-feedback--neutral {
+        border-color:#cbd5e1;
+        background:#f1f5f9;
+        color:#475569;
+    }
+    .rw-edit-feedback--success.rw-edit-feedback--neutral::before {
+        content:'i';
+        background:#e2e8f0;
+        color:#475569;
+        font-family:Georgia,serif;
+        font-style:italic;
+    }
+    .rw-edit-feedback--success[hidden] { display:none; }
+    @keyframes rw-edit-alert-in {
+        from { opacity:0; transform:translate(-50%,-6px); }
+        to { opacity:1; transform:translate(-50%,0); }
+    }
+
     .rw-foot {
         padding: 16px 20px 20px;
         display: flex;
@@ -795,6 +868,19 @@
 
     .rw-foot-btn--primary { border-color:#145bd7; background:#145bd7; color:#fff; }
     .rw-foot-btn--primary:hover { border-color:#084bbd; background:#084bbd; color:#fff; }
+    .rw-edit-action {
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        min-width:92px;
+        border-color:#cbd5e1;
+        background:#f1f5f9;
+        color:#334155;
+        box-shadow:0 2px 5px rgba(51,65,85,.1);
+    }
+    .rw-edit-action i { font-size:15px; }
+    .rw-edit-action:hover { border-color:#94a3b8; background:#e2e8f0; color:#1e293b; box-shadow:0 3px 8px rgba(51,65,85,.16); }
 
     /* Detail logbook: bottom sheet untuk mobile */
     @keyframes rw-sheet-in {
@@ -1626,6 +1712,13 @@
                     Kegiatan
                 </h4>
                 <div id="rw-kegiatan" class="rw-text"></div>
+                <form id="rw-edit-form" class="rw-edit-form is-hidden" method="POST">
+                    @csrf
+                    @method('PATCH')
+                    <textarea id="rw-edit-textarea" name="ringkasan" rows="5" minlength="10" maxlength="5000" required class="lb-textarea" placeholder="Tuliskan ringkasan kegiatan (minimal 10 karakter)..."></textarea>
+                    <div id="rw-edit-count" class="rw-edit-count">0 / 5000</div>
+                    <p id="rw-edit-error" class="rw-edit-feedback rw-edit-feedback--error" role="alert" hidden></p>
+                </form>
             </div>
 
             <div id="rw-bukti-wrap" class="rw-section is-hidden">
@@ -1694,11 +1787,15 @@
 
         <div class="rw-foot">
             <button type="submit" id="rw-banding-submit" form="rw-banding-form" class="rw-foot-btn rw-foot-btn--primary is-hidden">Kirim Banding</button>
+            <button type="button" id="rw-edit-cancel" class="rw-foot-btn is-hidden">Batal</button>
+            <button type="button" id="rw-edit-save" class="rw-foot-btn rw-foot-btn--primary is-hidden">Simpan dan Kirim</button>
+            <button type="button" id="rw-edit-open" class="rw-foot-btn rw-edit-action is-hidden" aria-label="Edit ringkasan kegiatan" title="Edit ringkasan kegiatan"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Edit</span></button>
             <button type="button" id="rw-modal-selesai" class="rw-foot-btn">Tutup</button>
         </div>
 
     </div>
 </div>
+<p id="rw-edit-success" class="rw-edit-feedback rw-edit-feedback--success" role="status" aria-live="polite" hidden></p>
 
 {{-- Data dari server untuk JavaScript --}}
 <div
@@ -1718,6 +1815,7 @@
     data-jenis-lama='@json($jenisLama)'
     data-jenis-terkirim='@json($jenisTerkirim)'
     data-banding-url="{{ route('logbook.banding', ['logbook' => '__ID__'], false) }}"
+    data-ringkasan-url="{{ route('logbook.ringkasan.update', ['logbook' => '__ID__'], false) }}"
     data-old-banding='@json(old("keterangan_pegawai"))'
     data-old-banding-id='@json(old("logbook_id"))'
 ></div>
@@ -1761,6 +1859,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const JENIS_LAMA = readData('jenisLama');
     const JENIS_TERKIRIM = readData('jenisTerkirim');
     const BANDING_URL = serverData.bandingUrl;
+    const RINGKASAN_URL = serverData.ringkasanUrl;
     const OLD_BANDING = readData('oldBanding');
     const OLD_BANDING_ID = readData('oldBandingId');
 
@@ -2058,6 +2157,123 @@ document.addEventListener('DOMContentLoaded', () => {
     const rwBandingTextarea = qs('#rw-banding-textarea');
     const rwBandingHistoryWrap = qs('#rw-banding-history-wrap');
     const rwBandingHistory = qs('#rw-banding-history');
+    const rwEditForm = qs('#rw-edit-form');
+    const rwEditTextarea = qs('#rw-edit-textarea');
+    const rwEditCount = qs('#rw-edit-count');
+    const rwEditError = qs('#rw-edit-error');
+    const rwEditSuccess = qs('#rw-edit-success');
+    const rwEditOpen = qs('#rw-edit-open');
+    const rwEditCancel = qs('#rw-edit-cancel');
+    const rwEditSave = qs('#rw-edit-save');
+    const rwModalSelesai = qs('#rw-modal-selesai');
+    let rwCurrentItem = null;
+    let rwEditAlertTimer = null;
+    let rwEditOriginalValue = '';
+    document.body.append(rwEditSuccess);
+
+    const normalizeRingkasan = (value) => String(value ?? '').replace(/\r\n/g, '\n').trim();
+    const ringkasanTidakBerubah = () => normalizeRingkasan(rwEditTextarea.value) === normalizeRingkasan(rwEditOriginalValue);
+
+    const showRingkasanAlert = (message, type = 'success') => {
+        window.clearTimeout(rwEditAlertTimer);
+        rwEditSuccess.classList.toggle('rw-edit-feedback--error', type === 'error');
+        rwEditSuccess.classList.toggle('rw-edit-feedback--neutral', type === 'neutral');
+        rwEditSuccess.textContent = message;
+        rwEditSuccess.hidden = false;
+        const modalBox = rwModal.querySelector('.rw-box');
+        const modalRect = modalBox?.getBoundingClientRect();
+        const mobile = window.matchMedia('(max-width: 700px)').matches;
+        const top = mobile
+            ? (modalRect?.top ?? window.innerHeight / 2) - rwEditSuccess.offsetHeight - 10
+            : (modalRect?.bottom ?? window.innerHeight / 2) + 10;
+        rwEditSuccess.style.top = `${Math.max(12, Math.min(top, window.innerHeight - rwEditSuccess.offsetHeight - 12))}px`;
+        rwEditAlertTimer = window.setTimeout(() => {
+            rwEditSuccess.hidden = true;
+        }, 2800);
+    };
+
+    const updateRingkasanCount = () => {
+        if (rwEditCount && rwEditTextarea) rwEditCount.textContent = `${rwEditTextarea.value.length} / 5000`;
+    };
+
+    const setRingkasanEditMode = (editing) => {
+        rwKegiatan.hidden = editing;
+        rwEditForm.classList.toggle('is-hidden', !editing);
+        rwEditOpen.classList.toggle('is-hidden', editing || rwCurrentItem?.status !== 'Menunggu');
+        rwEditCancel.classList.toggle('is-hidden', !editing);
+        rwEditSave.classList.toggle('is-hidden', !editing);
+        rwModalSelesai.classList.toggle('is-hidden', editing);
+        rwEditSuccess.hidden = true;
+        rwEditError.hidden = true;
+        if (editing) {
+            rwEditOriginalValue = rwEditTextarea.value;
+            rwEditTextarea.focus();
+            updateRingkasanCount();
+        }
+    };
+
+    rwEditOpen.addEventListener('click', () => setRingkasanEditMode(true));
+    rwEditCancel.addEventListener('click', () => {
+        rwEditTextarea.value = String(rwCurrentItem?.kegiatan || rwCurrentItem?.ringkasan || '');
+        setRingkasanEditMode(false);
+    });
+    rwEditTextarea.addEventListener('input', updateRingkasanCount);
+    rwEditSave.addEventListener('click', () => {
+        if (ringkasanTidakBerubah()) {
+            showRingkasanAlert('Tidak ada Perubahan', 'neutral');
+            return;
+        }
+
+        rwEditForm.requestSubmit();
+    });
+    rwEditForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (ringkasanTidakBerubah()) {
+            showRingkasanAlert('Tidak ada Perubahan', 'neutral');
+            return;
+        }
+
+        rwEditError.hidden = true;
+        rwEditSave.disabled = true;
+        rwEditSave.textContent = 'Menyimpan...';
+
+        try {
+            const response = await fetch(rwEditForm.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json' },
+                body: new FormData(rwEditForm),
+            });
+            const result = await response.json();
+
+            if (!response.ok) {
+                if (response.status === 409 && result.status && rwCurrentItem) {
+                    rwCurrentItem.status = result.status;
+                    renderStatus(result.status);
+                    rwEditOpen.classList.add('is-hidden');
+                    setRingkasanEditMode(false);
+                    showRingkasanAlert(result.message || 'Logbook sudah diproses HC.', 'error');
+                    return;
+                }
+                rwEditError.textContent = result.errors?.ringkasan?.[0] || result.message || 'Ringkasan gagal diperbarui.';
+                rwEditError.hidden = false;
+                return;
+            }
+
+            rwCurrentItem.kegiatan = result.ringkasan;
+            rwCurrentItem.ringkasan = result.ringkasan;
+            rwCurrentItem.status = result.status;
+            renderKegiatan(rwKegiatan, result.ringkasan, 'Tidak ada uraian kegiatan.');
+            renderStatus(result.status);
+            setRingkasanEditMode(false);
+            showRingkasanAlert(result.message);
+        } catch (error) {
+            rwEditError.textContent = 'Koneksi bermasalah. Ringkasan belum tersimpan.';
+            rwEditError.hidden = false;
+        } finally {
+            rwEditSave.disabled = false;
+            rwEditSave.innerHTML = 'Simpan dan Kirim';
+        }
+    });
 
     // Badge status berwarna (Diterima / Ditolak / Menunggu)
     function renderStatus(status) {
@@ -2080,7 +2296,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (/tolak|reject|revisi/.test(lower)) {
             variant = 'rw-status--no';
             icon = 'fa-circle-xmark';
-        } else if (/tunggu|pending|proses|review/.test(lower)) {
+        } else if (/menunggu|tunggu|pending|proses|review/.test(lower)) {
             variant = 'rw-status--wait';
             icon = 'fa-clock';
         }
@@ -2141,6 +2357,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function openRiwayatModal(tgl, item) {
+        rwCurrentItem = item;
+        rwKegiatan.hidden = false;
+        rwEditTextarea.disabled = false;
         const jenis = safeJenis(item.jenis);
 
         rwSub.textContent = item.is_cuti ? item.cuti_range : formatDate(tgl);
@@ -2191,6 +2410,19 @@ document.addEventListener('DOMContentLoaded', () => {
             item.kegiatan || item.ringkasan || '',
             'Tidak ada uraian kegiatan.'
         );
+
+        rwEditForm.action = RINGKASAN_URL.replace('__ID__', String(item.id));
+        rwEditTextarea.value = String(item.kegiatan || item.ringkasan || '');
+        rwEditSave.disabled = false;
+        rwEditSave.textContent = 'Simpan dan Kirim';
+        rwEditOpen.classList.toggle('is-hidden', item.status !== 'Menunggu');
+        rwEditForm.classList.add('is-hidden');
+        rwEditCancel.classList.add('is-hidden');
+        rwEditSave.classList.add('is-hidden');
+        rwEditError.hidden = true;
+        rwEditSuccess.hidden = true;
+        rwModalSelesai.classList.remove('is-hidden');
+        updateRingkasanCount();
 
         rwKeteranganWrap.classList.toggle('is-hidden', item.status !== 'Ditolak');
         if (item.status === 'Ditolak') {
@@ -2406,7 +2638,7 @@ document.addEventListener('DOMContentLoaded', () => {
             day: 'numeric', month: 'long', year: 'numeric',
         });
     };
-    const updateSubmittedNotice = (notice, item, jenis, tanggal, jenisForm = null) => {
+    const updateSubmittedNotice = (notice, item, jenis, tanggal) => {
         if (!notice || !item) return;
         const jenisAktual = item.jenis || jenis;
         const tipe = item.is_cuti ? 'Cuti'
@@ -2421,12 +2653,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const titleText = bandingMenunggu ? `Banding ${tipe}` : tipe;
         const statusText = { appeal: 'Menunggu keputusan', approved: 'Disetujui', rejected: 'Ditolak', pending: 'Menunggu persetujuan' }[statusKey];
         const dateText = formatFullDate(tanggal);
-        const bedaJenisLemburOnCall = ['lembur', 'oncall'].includes(jenisForm)
-            && ['lembur', 'oncall'].includes(jenisAktual)
-            && jenisForm !== jenisAktual;
-        const copyText = bedaJenisLemburOnCall
-            ? `${tipe} tanggal ${dateText} sudah tercatat. Lembur dan On Call tidak dapat diajukan bersamaan pada tanggal yang sama.`
-            : bandingMenunggu
+        const copyText = bandingMenunggu
             ? 'Alasan banding sudah dikirim dan sedang ditinjau.'
             : status === 'Disetujui'
                 ? 'Sudah disetujui.'
@@ -2465,7 +2692,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!form) return;
 
             const tanggal = qs('input[name="tanggal"]', form)?.value || '';
-            const itemTerisi = ENTRI_TAMBAHAN[tanggal] || null;
+            const itemTerisi = ENTRI_TAMBAHAN[tanggal]?.[jenis] || null;
             const jenisTerisi = itemTerisi?.jenis || null;
             const fieldset = qs('[data-form-fields]', form);
             const notice = qs('[data-extra-entry-notice]', form);
@@ -2477,7 +2704,7 @@ document.addEventListener('DOMContentLoaded', () => {
             notice.hidden = !tanggalSudahTerisi;
             if (tanggalSudahTerisi) {
                 const tombolKalender = qs('[data-goto-calendar]', notice);
-                updateSubmittedNotice(notice, itemTerisi, jenisTerisi, tanggal, jenis);
+                updateSubmittedNotice(notice, itemTerisi, jenisTerisi, tanggal);
                 if (tombolKalender) tombolKalender.dataset.tanggal = tanggal;
             }
         });
@@ -2998,9 +3225,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const monitoringView = qs('#logbook-monitoring-view');
         const calendarView = qs('#kalender-utama');
         qsa('[data-main-tab]').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.mainTab === view));
-        if (inputView) inputView.hidden = view !== 'input';
-        if (monitoringView) monitoringView.hidden = view !== 'monitoring';
-        if (calendarView) calendarView.hidden = view === 'monitoring';
+        const switchPanel = (panel, visible) => {
+            if (!panel) return;
+            panel.dataset.lbVisible = visible ? 'true' : 'false';
+            panel.getAnimations().forEach((animation) => animation.cancel());
+
+            if (visible) panel.hidden = false;
+            else if (panel.hidden) return;
+
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                panel.hidden = !visible;
+                return;
+            }
+
+            const animation = panel.animate(
+                visible
+                    ? [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }]
+                    : [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-5px)' }],
+                { duration: visible ? 200 : 130, easing: 'ease-out' }
+            );
+            if (!visible) {
+                animation.onfinish = () => {
+                    if (panel.dataset.lbVisible !== 'true') panel.hidden = true;
+                };
+            }
+        };
+
+        switchPanel(inputView, view === 'input');
+        switchPanel(monitoringView, view === 'monitoring');
+        switchPanel(calendarView, view !== 'monitoring');
         const hint = qs('#logbook-main-hint');
         if (hint) hint.classList.toggle('is-collapsed-hint', Boolean(view));
         if (view === 'input') applyShiftFields();
@@ -3101,7 +3354,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (error) { kirimanTerakhir = null; }
     const kirimanTersimpan = kirimanTerakhir?.jenis && kirimanTerakhir?.tanggal
         && ((DATA[kirimanTerakhir.tanggal] || []).some((item) => item.jenis === kirimanTerakhir.jenis)
-            || ENTRI_TAMBAHAN[kirimanTerakhir.tanggal]?.jenis === kirimanTerakhir.jenis)
+            || ENTRI_TAMBAHAN[kirimanTerakhir.tanggal]?.[kirimanTerakhir.jenis]?.jenis === kirimanTerakhir.jenis)
         ? kirimanTerakhir
         : null;
 

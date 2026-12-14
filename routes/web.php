@@ -60,6 +60,9 @@ Route::middleware(['auth', 'bukan.dummy'])
         Route::post('/', [LogbookController::class, 'store'])
             ->name('store');
 
+        Route::patch('/{logbook}/ringkasan', [LogbookController::class, 'updateRingkasan'])
+            ->name('ringkasan.update');
+
         Route::get('/{logbook}/bukti', [LogbookController::class, 'bukti'])
             ->name('bukti');
 

@@ -52,12 +52,15 @@ class LogbookController extends Controller
             ->get();
         $entriTambahanPerTanggal = $logbooks
             ->filter(fn (Logbook $item) => in_array($item->jenis, [Logbook::LEMBUR, Logbook::ONCALL], true))
-            ->mapWithKeys(fn (Logbook $item) => [$item->tanggal->toDateString() => [
-                'jenis' => $item->jenis,
-                'status' => $item->status,
-                'status_banding' => $item->status_banding,
-                'created_at' => $item->created_at?->timezone(FingerprintLog::TZ_TAMPIL)->locale('id')->translatedFormat('d M Y, H:i'),
-            ]])
+            ->groupBy(fn (Logbook $item) => $item->tanggal->toDateString())
+            ->map(fn ($entriTanggal) => $entriTanggal
+                ->mapWithKeys(fn (Logbook $item) => [$item->jenis => [
+                    'jenis' => $item->jenis,
+                    'status' => $item->status,
+                    'status_banding' => $item->status_banding,
+                    'created_at' => $item->created_at?->timezone(FingerprintLog::TZ_TAMPIL)->locale('id')->translatedFormat('d M Y, H:i'),
+                ]])
+                ->all())
             ->all();
 
         $pegawai = Auth::user();
@@ -79,7 +82,6 @@ class LogbookController extends Controller
         $shiftDefaultId = $namaDefaultShift
             ? $shifts->firstWhere('nama', $namaDefaultShift)?->id
             : null;
-
         // Kalender: bulan lalu + bulan berjalan
         [$mulaiKalender, $akhirKalender] = $this->rentangKalender();
         $mulaiMonitoring = now(FingerprintLog::TZ_TAMPIL)->subMonths((int) config('tardiness.periode_insentif_bulan', 3) - 1)->startOfMonth()->copy();
@@ -147,6 +149,7 @@ class LogbookController extends Controller
 
                     return [
                         'tanggal' => $tanggal,
+
                         'check_in' => $waktuCheckIn?->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
                         'check_out' => $waktuCheckOut?->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
                         'metode' => ($checkIn ?? $checkOut)?->labelVerifikasi() ?? '—',
@@ -159,6 +162,7 @@ class LogbookController extends Controller
                     ];
                 })->sortKeysDesc();
         }
+
         $monitoringInput = Logbook::query()
             ->where('user_id', Auth::id())
             ->whereIn('jenis', [Logbook::HARIAN, Logbook::LEMBUR, Logbook::ONCALL])
@@ -392,11 +396,15 @@ class LogbookController extends Controller
                     ->lockForUpdate()
                     ->get(['id', 'jenis', 'status', 'is_cuti', 'is_izin_sakit', 'bukti_path', 'ringkasan', 'tanggal']);
 
-                if ($entriRentang->contains(fn ($item) => ! $item->is_cuti && in_array(
-                    $item->status,
-                    [Logbook::STATUS_DISETUJUI, Logbook::STATUS_DITOLAK],
-                    true
-                ))) {
+                $entriTanggal = $entriRentang->filter(fn ($item) => $item->tanggal->toDateString() === $data['tanggal']);
+
+                if ($entriTanggal->contains(fn ($item) => ! $item->is_cuti
+                    && $item->jenis === $data['jenis']
+                    && in_array(
+                        $item->status,
+                        [Logbook::STATUS_DISETUJUI, Logbook::STATUS_DITOLAK],
+                        true
+                    ))) {
                     throw ValidationException::withMessages([
                         'tanggal' => 'Tanggal ini sudah final dan tidak dapat diisi ulang.',
                     ]);
@@ -415,8 +423,6 @@ class LogbookController extends Controller
                     ]);
                 }
 
-                $entriTanggal = $entriRentang->filter(fn ($item) => $item->tanggal->toDateString() === $data['tanggal']);
-
                 $isIzinSakit = $harian && $request->boolean('is_izin_sakit');
                 $entriIzinSakitUntukBukti = $isIzinSakit && $request->hasFile('bukti')
                     ? $entriTanggal->first(fn ($item) => $item->jenis === 'harian'
@@ -432,19 +438,15 @@ class LogbookController extends Controller
                 }
 
                 if (in_array($data['jenis'], ['lembur', 'oncall'], true)) {
-                    $jenisSudahAda = $entriTanggal->first(fn ($item) => in_array(
-                        $item->jenis,
-                        ['lembur', 'oncall'],
-                        true
-                    ))?->jenis;
+                    $jenisSudahAda = $entriTanggal
+                        ->first(fn ($item) => $item->jenis === $data['jenis'])
+                        ?->jenis;
 
                     if ($jenisSudahAda !== null) {
                         $namaJenis = $jenisSudahAda === 'lembur' ? 'Lembur' : 'On Call';
-                        $pesan = $jenisSudahAda === $data['jenis']
-                            ? "{$namaJenis} tanggal ini sudah diisi (maksimal 1 kali)."
-                            : "Sudah ada {$namaJenis}. Pilih Lembur atau On Call, tidak bisa keduanya.";
-
-                        throw ValidationException::withMessages(['tanggal' => $pesan]);
+                        throw ValidationException::withMessages([
+                            'tanggal' => "{$namaJenis} tanggal ini sudah diisi (maksimal 1 kali).",
+                        ]);
                     }
                 }
 
@@ -526,6 +528,52 @@ class LogbookController extends Controller
         return Storage::disk('local')->response($logbook->bukti_path, $namaFile, [
             'X-Content-Type-Options' => 'nosniff',
         ], 'inline');
+    }
+
+    public function updateRingkasan(Request $request, Logbook $logbook): JsonResponse
+    {
+        abort_unless((int) $logbook->user_id === (int) $request->user()->id, 403);
+
+        $data = $request->validate([
+            'ringkasan' => ['required', 'string', 'min:10', 'max:5000'],
+        ], [
+            'ringkasan.required' => 'Ringkasan kegiatan wajib diisi.',
+            'ringkasan.min' => 'Ringkasan kegiatan minimal 10 karakter.',
+            'ringkasan.max' => 'Ringkasan kegiatan maksimal 5000 karakter.',
+        ]);
+
+        $hasil = DB::transaction(function () use ($logbook, $request, $data): array {
+            $entri = Logbook::query()
+                ->whereKey($logbook->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $entri->user_id !== (int) $request->user()->id) {
+                abort(403);
+            }
+
+            if ($entri->status !== Logbook::STATUS_MENUNGGU) {
+                return ['diperbarui' => false, 'status' => $entri->status];
+            }
+
+            $entri->ringkasan = $data['ringkasan'];
+            $entri->save();
+
+            return ['diperbarui' => true, 'status' => $entri->status];
+        });
+
+        if (! $hasil['diperbarui']) {
+            return response()->json([
+                'message' => 'Logbook sudah diproses HC. Muat ulang halaman untuk melihat status terbaru.',
+                'status' => $hasil['status'],
+            ], 409);
+        }
+
+        return response()->json([
+            'message' => 'Ringkasan kegiatan berhasil diperbarui.',
+            'ringkasan' => $data['ringkasan'],
+            'status' => $hasil['status'],
+        ]);
     }
 
     public function banding(Request $request, Logbook $logbook): RedirectResponse
