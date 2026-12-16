@@ -208,14 +208,11 @@ class WorkSchedule
         return count($jadwalKerja) === 1 ? $jadwalKerja[0] : null;
     }
 
-    /**
-     * Jadwal berjam tetap (OH + shift) pegawai, lengkap dengan jamnya.
-     * Middle sengaja tidak termasuk: tidak dicocokkan dari jam tap.
-     */
+    /** Jadwal berjam tetap pegawai untuk pemetaan tap dan perhitungan keterlambatan. */
     public static function jadwalKerja(?User $user): Collection
     {
         $groups = self::groups($user);
-        $nama = array_values(array_unique(array_merge($groups['oh'], $groups['shift'])));
+        $nama = array_values(array_unique(array_merge($groups['oh'], $groups['shift'], $groups['middle'])));
 
         if ($nama === []) {
             return collect();
@@ -237,6 +234,12 @@ class WorkSchedule
     public static function autoFingerprint(?User $user): bool
     {
         if (! $user || ! $user->fingerprint_id) {
+            return false;
+        }
+
+        // Middle tetap dipilih manual pada form, tetapi jadwalnya tetap dipakai
+        // oleh perhitungan keterlambatan dari tap fingerprint.
+        if (self::groups($user)['middle'] !== []) {
             return false;
         }
 

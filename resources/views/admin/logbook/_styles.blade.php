@@ -430,6 +430,18 @@
         .acc-row-right { justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--border); }
         .acc-row .acc-btn { justify-content: center; min-width: 150px; min-height: 40px; }
     }
+    /* Filter halaman review: susun satu kolom agar kontrol tanggal Safari tidak overflow. */
+    @media (max-width: 600px) {
+        #acc-review-filter { width: 100%; min-width: 0; padding: 14px; }
+        #acc-review-filter .acc-filter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; min-width: 0; }
+        #acc-review-filter .acc-filter > div { width: 100%; min-width: 0; }
+        #acc-review-filter .lb-input,
+        #acc-review-filter .lb-select,
+        #acc-review-filter input[type="date"],
+        #acc-review-filter select { display: block; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; }
+        #acc-review-filter input[type="date"] { min-height: 44px; padding: 8px 10px; font-size: 16px; }
+        #acc-review-filter .acc-btn.acc-reset { justify-self: start; min-height: 40px; }
+    }
     /* ===== Bar pilih massal: layar HP ===== */
     @media (max-width: 600px) {
         .acc-bulk-bar {

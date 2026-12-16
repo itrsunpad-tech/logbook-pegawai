@@ -200,7 +200,7 @@
 @endpush
 
 @section('content')
-    <div class="sj-page" id="sj-app" data-url="{{ route('admin.sidik-jari.terbaru') }}" data-awal="{{ json_encode($awal) }}"
+    <div class="sj-page" id="sj-app" data-url="{{ route('admin.sidik-jari.terbaru', absolute: false) }}" data-awal="{{ json_encode($awal) }}"
         data-status="{{ json_encode($status) }}">
 
         <div class="sj-head">
@@ -354,8 +354,8 @@
                 <p>Atur waktu check-in dan check-out. Waktu pada data fingerprint akan diperbarui langsung.</p>
                 <div class="sj-dialog-detail"><strong id="sj-reset-name"></strong><span id="sj-reset-date-label"></span></div>
                 <div class="sj-dialog-grid">
-                    <label class="sj-dialog-field">Waktu check-in<input type="time" name="check_in" id="sj-reset-check-in"></label>
-                    <label class="sj-dialog-field">Waktu check-out<input type="time" name="check_out" id="sj-reset-check-out"></label>
+                    <label class="sj-dialog-field">Waktu check-in<input type="time" name="check_in" id="sj-reset-check-in" step="1"></label>
+                    <label class="sj-dialog-field">Waktu check-out<input type="time" name="check_out" id="sj-reset-check-out" step="1"></label>
                 </div>
                 <div class="sj-dialog-actions">
                     <button type="button" class="sj-dialog-button" id="sj-reset-cancel">Batal</button>

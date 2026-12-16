@@ -36,7 +36,7 @@ class LogbookController extends Controller
 
     public function index(): View
     {
-        $hariIni = now()->format('Y-m-d');
+        $hariIni = now(FingerprintLog::TZ_TAMPIL)->format('Y-m-d');
         $batas = now()->endOfDay();
         $dibuka = now()->lte($batas);
 

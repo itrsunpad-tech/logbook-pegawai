@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Logbook System')
+@section('title', 'Logbook Pegawai')
 
 @section('content')
 
@@ -215,7 +215,7 @@
     .lb-file-picker input[type="file"]:disabled { cursor: not-allowed; }
     .lb-file-picker:has(input:disabled) { opacity: .58; cursor: not-allowed; }
 
-    .lb-date-control { position: relative; }
+    .lb-date-control { position: relative; box-sizing:border-box; width:100%; min-width:0; max-width:100%; }
     .lb-date-control.is-open { z-index: 90; }
     .lb-date-range-hint { margin-top: 5px; color: var(--muted-light); font-size: 11px; font-weight: 600; line-height: 1.4; }
     .lb-select--auto-hidden { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; pointer-events: none; }
@@ -270,7 +270,7 @@
     .lb-date-today:hover { background: #dceaff; }
 
     .lb-date-control.is-enhanced .lb-date-display {
-        width: 100%; min-height: 40px; padding: 9px 42px 9px 12px;
+        box-sizing:border-box; width: 100%; min-width:0; max-width:100%; min-height: 40px; padding: 9px 42px 9px 12px;
         display: block; border: 1px solid var(--border-input); border-radius: 10px;
         background: #f7f9fc; color: var(--text-dark); font-size: 13px; font-weight: 600;
         cursor: pointer; outline: none; transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
@@ -286,6 +286,14 @@
         .lb-date-control.is-enhanced .lb-date-display { min-height: 44px; padding: 10px 42px 10px 12px; font-size: 16px; }
         .lb-date-control.is-enhanced .lb-date-trigger { width: 42px; }
         .lb-date-popover { width: min(292px, calc(100vw - 32px)); padding: 10px; }
+    }
+    @media (max-width: 600px) {
+        .lb-form[data-jenis-panel="lembur"] .lb-field,
+        .lb-form[data-jenis-panel="oncall"] .lb-field,
+        .lb-form[data-jenis-panel="lembur"] .lb-date-control,
+        .lb-form[data-jenis-panel="oncall"] .lb-date-control { box-sizing:border-box; width:100%; min-width:0; max-width:100%; }
+        .lb-form[data-jenis-panel="lembur"] .lb-date-display,
+        .lb-form[data-jenis-panel="oncall"] .lb-date-display { width:100%; min-width:0; max-width:100%; font-size:16px; }
     }
 
     .rw-detail-btn {
@@ -1022,6 +1030,17 @@
     .lb-duration-toast[hidden] { display:none; }
     .lb-duration-toast i { color:#dc2626; }
     .lb-duration-info { width:fit-content; max-width:100%; margin:8px 0 12px; }
+    .lb-time-input-wrap { position:relative; width:100%; min-width:0; }
+    .lb-time-placeholder { position:absolute; top:50%; left:11px; z-index:1; color:#17233c; font-size:14px; font-weight:600; line-height:1; transform:translateY(-50%); pointer-events:none; }
+    .lb-time-input-wrap.has-value .lb-time-placeholder { display:none; }
+    @media(max-width:600px) {
+        .lb-form[data-jenis-panel="lembur"] .lb-two-column,
+        .lb-form[data-jenis-panel="oncall"] .lb-two-column { display:flex; flex-direction:column; gap:12px; width:100%; min-width:0; }
+        .lb-form[data-jenis-panel="lembur"] .lb-two-column > .lb-field,
+        .lb-form[data-jenis-panel="oncall"] .lb-two-column > .lb-field { width:100%; max-width:100%; min-width:0; }
+        .lb-form[data-jenis-panel="lembur"] input[type="time"],
+        .lb-form[data-jenis-panel="oncall"] input[type="time"] { display:block; width:100%; max-width:100%; min-width:0; height:44px; box-sizing:border-box; }
+    }
     @keyframes lb-duration-toast-in { from { opacity:0; transform:translate(-50%,calc(-50% + 6px)); } to { opacity:1; transform:translate(-50%,-50%); } }
 .lb-dinas-prompt { margin:-3px 0 8px; color:#475569; font-size:12px; }
 @media (max-width:600px) {
@@ -1128,7 +1147,7 @@
                     type="date"
                     name="tanggal"
                     id="harian-tanggal"
-                    value="{{ $o('harian', 'tanggal', $jenisTerkirim === 'harian' ? $tanggalTerkirim : '') }}"
+                    value="{{ $o('harian', 'tanggal', $jenisTerkirim === 'harian' ? $tanggalTerkirim : $hariIni) }}"
                     required
                     class="lb-input js-tanggal"
                 >
@@ -1362,6 +1381,8 @@
             <div class="lb-two-column">
                 <div class="lb-field">
                     <label class="lb-label">Jam Mulai</label>
+                    <div class="lb-time-input-wrap">
+                    <span class="lb-time-placeholder" aria-hidden="true">--:--</span>
                     <input
                         type="time"
                         name="jam_mulai"
@@ -1369,10 +1390,13 @@
                         required
                         class="lb-input"
                     >
+                    </div>
                 </div>
 
                 <div class="lb-field">
                     <label class="lb-label">Jam Selesai</label>
+                    <div class="lb-time-input-wrap">
+                    <span class="lb-time-placeholder" aria-hidden="true">--:--</span>
                     <input
                         type="time"
                         name="jam_selesai"
@@ -1380,6 +1404,7 @@
                         required
                         class="lb-input"
                     >
+                    </div>
                 </div>
             </div>
 
@@ -1454,6 +1479,8 @@
             <div class="lb-two-column">
                 <div class="lb-field">
                     <label class="lb-label">Jam Mulai</label>
+                    <div class="lb-time-input-wrap">
+                    <span class="lb-time-placeholder" aria-hidden="true">--:--</span>
                     <input
                         type="time"
                         name="jam_mulai"
@@ -1461,10 +1488,13 @@
                         required
                         class="lb-input"
                     >
+                    </div>
                 </div>
 
                 <div class="lb-field">
                     <label class="lb-label">Jam Selesai</label>
+                    <div class="lb-time-input-wrap">
+                    <span class="lb-time-placeholder" aria-hidden="true">--:--</span>
                     <input
                         type="time"
                         name="jam_selesai"
@@ -1472,6 +1502,7 @@
                         required
                         class="lb-input"
                     >
+                    </div>
                 </div>
             </div>
 
@@ -2480,6 +2511,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // Tampilkan form sesuai jenis logbook yang dipilih.
     const typeButtons = qsa('[data-jenis]');
     const forms = qsa('[data-jenis-panel]');
+    qsa('.lb-time-input-wrap').forEach((wrap) => {
+        const input = qs('input[type="time"]', wrap);
+        const syncPlaceholder = () => wrap.classList.toggle('has-value', Boolean(input?.value));
+        input?.addEventListener('input', syncPlaceholder);
+        input?.addEventListener('change', syncPlaceholder);
+        syncPlaceholder();
+    });
     const durationToast = document.createElement('div');
     durationToast.className = 'lb-duration-toast';
     durationToast.setAttribute('role', 'alert');
@@ -2805,7 +2843,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let startSchedulePolling = () => {};
 
     if (autoFingerprintSchedule && shiftSelect && shiftHelp) {
-        const scheduleUrl = @json(route('logbook.fingerprint-schedule'));
+        // URL relatif agar HTTPS hosting tidak mencoba mengambil endpoint lewat HTTP dari APP_URL.
+        const scheduleUrl = @json(route('logbook.fingerprint-schedule', [], false));
         let requestSequence = 0;
         let schedulePollingTimer = null;
         let waitingClockTimer = null;

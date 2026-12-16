@@ -127,8 +127,8 @@ class SidikJariController extends Controller
         $data = $request->validate([
             'user_id' => ['required', 'integer', 'exists:users,id'],
             'tanggal' => ['required', 'date', 'before_or_equal:today'],
-            'check_in' => ['nullable', 'date_format:H:i'],
-            'check_out' => ['nullable', 'date_format:H:i'],
+            'check_in' => ['nullable', 'date_format:H:i:s'],
+            'check_out' => ['nullable', 'date_format:H:i:s'],
         ]);
 
         $user = User::query()->findOrFail($data['user_id']);
@@ -166,19 +166,19 @@ class SidikJariController extends Controller
 
         DB::transaction(function () use ($data, $tanggal, $checkInLog, $checkOutLog, $user) {
             if (filled($data['check_in'] ?? null)) {
-                $waktuMasuk = Carbon::createFromFormat('Y-m-d H:i', $tanggal->format('Y-m-d').' '.$data['check_in'], FingerprintLog::TZ_TAMPIL);
+                $waktuMasuk = Carbon::createFromFormat('Y-m-d H:i:s', $tanggal->format('Y-m-d').' '.$data['check_in'], FingerprintLog::TZ_TAMPIL);
                 $checkInLog->forceFill(['punched_at' => $waktuMasuk->copy()->utc()])->save();
             }
 
             if (filled($data['check_out'] ?? null)) {
                 $tanggalCheckout = $tanggal->copy();
-                $waktuMasukForm = $data['check_in'] ?? ($checkInLog?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'));
+                $waktuMasukForm = $data['check_in'] ?? ($checkInLog?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i:s'));
                 $waktuCheckoutForm = $data['check_out'];
                 $checkoutAsliBesok = $checkOutLog->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->toDateString() !== $tanggal->toDateString();
                 if ($checkoutAsliBesok || (filled($waktuMasukForm) && $waktuCheckoutForm < $waktuMasukForm)) {
                     $tanggalCheckout->addDay();
                 }
-                $waktuPulang = Carbon::createFromFormat('Y-m-d H:i', $tanggalCheckout->format('Y-m-d').' '.$waktuCheckoutForm, FingerprintLog::TZ_TAMPIL);
+                $waktuPulang = Carbon::createFromFormat('Y-m-d H:i:s', $tanggalCheckout->format('Y-m-d').' '.$waktuCheckoutForm, FingerprintLog::TZ_TAMPIL);
                 $checkOutLog->forceFill(['punched_at' => $waktuPulang->copy()->utc()])->save();
             }
 
@@ -315,8 +315,8 @@ class SidikJariController extends Controller
                     'user_id' => $userId,
                     'tanggal' => $tanggalHarian,
                     'nama' => $user->name,
-                    'check_in' => $pemetaan['masuk']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
-                    'check_out' => $pemetaan['pulang']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i'),
+                    'check_in' => $pemetaan['masuk']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i:s'),
+                    'check_out' => $pemetaan['pulang']?->punched_at->copy()->setTimezone(FingerprintLog::TZ_TAMPIL)->format('H:i:s'),
                 ];
                 foreach ($tapAbsensi as $tap) {
                     $aksiReset[$tap->id] = $dataReset;

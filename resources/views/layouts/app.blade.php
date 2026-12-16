@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" type="image/png" href="{{ asset('images/logo-unpad.png') }}?v=2">
 
-    <title>@yield('title', 'Logbook System')</title>
+    <title>@yield('title', 'Logbook Pegawai')</title>
 
     {{-- Font Awesome --}}
     <link
@@ -21,6 +21,11 @@
         /* =====================================================
            RESET & VARIABEL
         ====================================================== */
+        html {
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
@@ -611,7 +616,9 @@
         .lb-input,
         .lb-select,
         .lb-textarea {
+            box-sizing: border-box;
             width: 100%;
+            min-width: 0;
             padding: 9px 10px;
             border: 1px solid var(--border-input);
             border-radius: 10px;
@@ -638,9 +645,13 @@
 
         .lb-two-column {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
             gap: 12px;
         }
+
+        .lb-two-column > .lb-field { min-width: 0; }
+        input.lb-input[type="time"] { display: block; max-width: 100%; color: var(--text-dark); text-align: left; }
+        input.lb-input[type="time"]::-webkit-date-and-time-value { min-height: 1.4em; text-align: left; }
 
         .lb-checkbox {
             display: flex;
@@ -1499,7 +1510,7 @@
             }
 
             .lb-two-column {
-                grid-template-columns: 1fr;
+                grid-template-columns: minmax(0, 1fr);
             }
 
             /* input 16px supaya iPhone tidak zoom otomatis */
@@ -1885,7 +1896,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const start = performance.now();
 
         try {
-            const response = await fetch('{{ route('ping') }}?_=' + Date.now(), {
+            const response = await fetch('{{ route('ping', absolute: false) }}?_=' + Date.now(), {
                 method: 'GET',
                 cache: 'no-store',
                 credentials: 'same-origin',

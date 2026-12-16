@@ -19,13 +19,31 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/bridge.php'));
         },
     )
+    
     ->withMiddleware(function (Middleware $middleware): void {
+
+        // Trust Cloudflare Tunnel local origin proxy.
+        $middleware->trustProxies(
+            at: [
+                '127.0.0.1',
+                '::1',
+            ],
+            headers:
+                \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR |
+                \Illuminate\Http\Request::HEADER_X_FORWARDED_HOST |
+                \Illuminate\Http\Request::HEADER_X_FORWARDED_PORT |
+                \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO
+        );
+
+        // Existing middleware aliases.
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'bukan.dummy' => \App\Http\Middleware\EnsureNotHiddenAccount::class,
             'fingerprint.token' => \App\Http\Middleware\VerifyFingerprintToken::class,
         ]);
+
     })
+
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (TokenMismatchException $exception) {
             return redirect()
