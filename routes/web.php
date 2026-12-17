@@ -106,6 +106,9 @@ Route::middleware(['auth', 'admin'])
         Route::patch('/kepegawaian/{user}/overview', [KepegawaianController::class, 'updateOverview'])
             ->name('kepegawaian.update-overview');
 
+        Route::patch('/kepegawaian/{user}/sistem', [KepegawaianController::class, 'updateRole'])
+            ->name('kepegawaian.update-role');
+
         Route::patch('/kepegawaian/{user}/kontak', [KepegawaianController::class, 'updateKontak'])
             ->name('kepegawaian.update-kontak');
 

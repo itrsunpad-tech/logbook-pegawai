@@ -52,10 +52,12 @@
             <i class="fa-solid fa-phone"></i> Kontak
         </a>
 
-        {{-- Tab yang akan dibuat di tahap berikutnya --}}
-        @foreach (['Payroll (Gaji)', 'Sistem'] as $nama)
-            <span class="kp-dtab is-off" title="Segera hadir">{{ $nama }}</span>
-        @endforeach
+        <span class="kp-dtab is-off" title="Segera hadir">Payroll (Gaji)</span>
+
+        <a href="{{ route('admin.kepegawaian.show', ['user' => $user, 'tab' => 'sistem']) }}"
+           class="kp-dtab {{ $tab === 'sistem' ? 'is-active' : '' }}">
+            <i class="fa-solid fa-gear"></i> Sistem
+        </a>
     </div>
 
     @if ($tab === 'overview')
@@ -193,6 +195,43 @@
                     @error('phone')
                         <div class="kp-error">{{ $message }}</div>
                     @enderror
+                </div>
+            </div>
+
+            <div class="kp-actions">
+                <button type="submit" class="kp-btn">Simpan</button>
+            </div>
+        </form>
+
+    @elseif ($tab === 'sistem')
+
+        {{-- ========== TAB SISTEM ========== --}}
+        <form method="POST" action="{{ route('admin.kepegawaian.update-role', $user) }}" class="lb-card">
+            @csrf
+            @method('PATCH')
+
+            <div class="kp-form-grid">
+                <div>
+                    <label class="lb-label" for="role">Hak akses akun</label>
+                    <select id="role" name="role" class="lb-select" required>
+                        <option value="{{ \App\Models\User::ROLE_PEGAWAI }}" @selected(old('role', $user->role) === \App\Models\User::ROLE_PEGAWAI)>Pegawai</option>
+                        <option value="{{ \App\Models\User::ROLE_ADMIN }}" @selected(old('role', $user->role) === \App\Models\User::ROLE_ADMIN)>Admin</option>
+                    </select>
+                    @error('role')
+                        <div class="kp-error">{{ $message }}</div>
+                    @enderror
+                    <div class="kp-help">Admin dapat mengakses menu administrasi dan mengelola data sistem.</div>
+                </div>
+            </div>
+
+            <div class="kp-info">
+                <div>
+                    <div class="kp-info-label">Nama akun</div>
+                    <div class="kp-info-value">{{ $user->name }}</div>
+                </div>
+                <div>
+                    <div class="kp-info-label">Email login</div>
+                    <div class="kp-info-value">{{ $user->email ?: 'Belum ada email' }}</div>
                 </div>
             </div>
 

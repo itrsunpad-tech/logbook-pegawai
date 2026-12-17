@@ -15,7 +15,7 @@ use Illuminate\View\View;
 class KepegawaianController extends Controller
 {
     /** Tab detail yang sudah aktif. */
-        private const TAB = ['overview', 'kontak', 'data-pribadi', 'pekerjaan', 'perbankan'];
+        private const TAB = ['overview', 'kontak', 'data-pribadi', 'pekerjaan', 'perbankan', 'sistem'];
 
     /**
      * Daftar pegawai + pencarian + filter "punya email".
@@ -144,6 +144,34 @@ class KepegawaianController extends Controller
         return redirect()
             ->route('admin.kepegawaian.show', ['user' => $user, 'tab' => 'overview'])
             ->with('success', 'Data overview berhasil disimpan.');
+    }
+
+    /** Simpan hak akses pegawai melalui tab Sistem. */
+    public function updateRole(Request $request, User $user): RedirectResponse
+    {
+        $data = $request->validate([
+            'role' => ['required', Rule::in([User::ROLE_PEGAWAI, User::ROLE_ADMIN])],
+        ], [
+            'role.required' => 'Hak akses wajib dipilih.',
+            'role.in' => 'Hak akses tidak valid.',
+        ]);
+
+        $adminSaatIni = $request->user();
+        $menurunkanAdmin = $user->isAdmin() && $data['role'] !== User::ROLE_ADMIN;
+
+        if ($menurunkanAdmin && $user->is($adminSaatIni)) {
+            return back()->withErrors(['role' => 'Hak akses akun admin yang sedang digunakan tidak dapat diubah menjadi Pegawai.']);
+        }
+
+        if ($menurunkanAdmin && User::query()->where('role', User::ROLE_ADMIN)->count() <= 1) {
+            return back()->withErrors(['role' => 'Hak akses admin terakhir tidak dapat diubah.']);
+        }
+
+        $user->forceFill(['role' => $data['role']])->save();
+
+        return redirect()
+            ->route('admin.kepegawaian.show', ['user' => $user, 'tab' => 'sistem'])
+            ->with('success', 'Hak akses berhasil diperbarui.');
     }
 
     /**
