@@ -11,6 +11,7 @@ use App\Models\LogbookAccessOverride;
 use App\Models\Shift;
 use App\Models\User;
 use App\Support\WorkSchedule;
+use App\Support\FormKeterlambatanDocx;
 use App\Notifications\LogbookStatusChanged;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -33,6 +34,24 @@ class LogbookController extends Controller
 
     /** Minimal durasi on call yang dapat diajukan. */
     public const MIN_JAM_ONCALL = 4;
+
+    public function unduhFormKeterlambatan(): \Symfony\Component\HttpFoundation\Response
+    {
+        $template = resource_path('forms/form-permohonan-terlambat-pulang-cepat.docx');
+        abort_unless(is_file($template), 404, 'Template form keterlambatan belum tersedia.');
+        $pegawai = Auth::user();
+        $docx = FormKeterlambatanDocx::isiIdentitas(
+            file_get_contents($template),
+            (string) $pegawai->name,
+            (string) ($pegawai->employee_unit ?: $pegawai->employee_instalasi ?: '')
+        );
+
+        return response($docx, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => 'attachment; filename="form-permohonan-terlambat-pulang-cepat.docx"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
 
     public function index(): View
     {

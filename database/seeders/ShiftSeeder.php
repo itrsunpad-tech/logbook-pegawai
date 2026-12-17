@@ -23,7 +23,7 @@ class ShiftSeeder extends Seeder
             [
                 'nama' => 'OH Radiologi',
                 'jenis' => 'Office Hour',
-                'jam_mulai' => '08:00:00',
+                'jam_mulai' => '07:00:00',
                 'jam_selesai' => '15:00:00',
                 'is_kerja' => true,
                 'urutan' => 19,
