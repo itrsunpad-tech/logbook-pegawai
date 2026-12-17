@@ -144,12 +144,29 @@ class RekapLogbookController extends Controller
             'D' => 'Logbook tidak dapat diisi',
         ], ['A' => 9, 'B' => 4, 'C' => 4, 'D' => 4], 29);
 
+        $sheetRows[] = $row(16, ['A' => 'Rincian Kehadiran'], 1, 28);
+        $sheetRows[] = $row(17, ['A' => 'Tanggal', 'B' => 'Unit', 'C' => 'ID mesin', 'D' => 'Jenis jam kerja', 'E' => 'Jam masuk', 'F' => 'Jam pulang', 'G' => 'Tap masuk', 'H' => 'Tap pulang', 'I' => 'Durasi kehadiran', 'J' => 'Terlambat'], 3, 30);
+        foreach ($data['absensiPerHari']->sortByDesc('tanggal')->values() as $index => $hari) {
+            $sheetRows[] = $row(18 + $index, [
+                'A' => Carbon::parse($hari['tanggal'])->format('d/m/Y'),
+                'B' => $user->employee_unit ?: '—', 'C' => $user->fingerprint_id ?: '—',
+                'D' => $hari['jenis_jam_kerja'],
+                'E' => $hari['jam_masuk'], 'F' => $hari['jam_pulang'],
+                'G' => $hari['waktu_masuk'] ?? '—', 'H' => $hari['waktu_pulang'] ?? '—',
+                'I' => $hari['durasi_kehadiran_menit'] !== null
+                    ? intdiv($hari['durasi_kehadiran_menit'], 60) . ' jam ' . str_pad((string) ($hari['durasi_kehadiran_menit'] % 60), 2, '0', STR_PAD_LEFT) . ' menit'
+                    : '—',
+                'J' => $hari['menit_terlambat'] ? $hari['menit_terlambat'] . ' menit' : 'Tepat waktu',
+            ], $index % 2 === 0 ? 6 : 4, 24);
+        }
+        $barisAkhir = max(17, 17 + $data['absensiPerHari']->count());
+
         $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            . '<dimension ref="A1:E14"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-            . '<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="3" width="18" customWidth="1"/><col min="4" max="4" width="34" customWidth="1"/><col min="5" max="5" width="24" customWidth="1"/></cols>'
+            . '<dimension ref="A1:J' . $barisAkhir . '"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+            . '<cols><col min="1" max="1" width="20" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="16" customWidth="1"/><col min="4" max="4" width="24" customWidth="1"/><col min="5" max="8" width="16" customWidth="1"/><col min="9" max="9" width="22" customWidth="1"/><col min="10" max="10" width="12" customWidth="1"/></cols>'
             . '<sheetData>' . implode('', $sheetRows) . '</sheetData>'
-            . '<autoFilter ref="A6:E9"/><mergeCells count="4"><mergeCell ref="A1:E1"/><mergeCell ref="B2:E2"/><mergeCell ref="B3:E3"/><mergeCell ref="B4:E4"/></mergeCells>'
+            . '<autoFilter ref="A17:J' . $barisAkhir . '"/><mergeCells count="5"><mergeCell ref="A1:E1"/><mergeCell ref="B2:E2"/><mergeCell ref="B3:E3"/><mergeCell ref="B4:E4"/><mergeCell ref="A16:J16"/></mergeCells><tableParts count="1"><tablePart r:id="rId2"/></tableParts>'
             . '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>';
 
         $styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -162,11 +179,13 @@ class RekapLogbookController extends Controller
             . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
         return $this->buatZip([
-            '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+            '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>',
             '_rels/.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
             'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Rekap Pegawai" sheetId="1" r:id="rId1"/></sheets></workbook>',
             'xl/_rels/workbook.xml.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
             'xl/worksheets/sheet1.xml' => $sheet,
+            'xl/worksheets/_rels/sheet1.xml.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>',
+            'xl/tables/table1.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="1" name="TabelRincianKehadiran" displayName="TabelRincianKehadiran" ref="A17:J' . $barisAkhir . '" totalsRowShown="0"><autoFilter ref="A17:J' . $barisAkhir . '"/><tableColumns count="10"><tableColumn id="1" name="Tanggal"/><tableColumn id="2" name="Unit"/><tableColumn id="3" name="ID mesin"/><tableColumn id="4" name="Jenis jam kerja"/><tableColumn id="5" name="Jam masuk"/><tableColumn id="6" name="Jam pulang"/><tableColumn id="7" name="Tap masuk"/><tableColumn id="8" name="Tap pulang"/><tableColumn id="9" name="Durasi kehadiran"/><tableColumn id="10" name="Terlambat"/></tableColumns><tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>',
             'xl/styles.xml' => $styles,
         ]);
     }

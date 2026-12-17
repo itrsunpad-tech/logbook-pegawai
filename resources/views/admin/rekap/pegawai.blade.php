@@ -29,6 +29,17 @@
     .rk-late-table tr:last-child td { border-bottom:0; }
     .rk-late-table td:not(:first-child),.rk-late-table th:not(:first-child) { white-space:nowrap; }
     .rk-late-table td:last-child { min-width:280px; white-space:normal; line-height:1.45; }
+    .rk-attendance-table { min-width:1420px; table-layout:fixed; }
+    .rk-attendance-table th:nth-child(1),.rk-attendance-table td:nth-child(1) { width:150px; white-space:nowrap; }
+    .rk-attendance-table th:nth-child(2),.rk-attendance-table td:nth-child(2) { width:240px; white-space:normal; overflow-wrap:anywhere; line-height:1.4; }
+    .rk-attendance-table th:nth-child(3),.rk-attendance-table td:nth-child(3) { width:150px; white-space:normal; }
+    .rk-attendance-table th:nth-child(4),.rk-attendance-table td:nth-child(4) { width:150px; white-space:normal; }
+    .rk-attendance-table th:nth-child(9),.rk-attendance-table td:nth-child(9) { width:155px; white-space:normal; }
+    .rk-attendance-table th:nth-child(10),.rk-attendance-table td:nth-child(10) { width:105px; }
+    .rk-attendance-table th { position:sticky; top:0; z-index:1; padding:12px 14px; color:#40536e; font-size:11px; white-space:normal; line-height:1.35; }
+    .rk-attendance-table td { padding:12px 14px; color:#24364b; font-size:12px; }
+    .rk-attendance-table tbody tr:nth-child(even) { background:#f8faff; }
+    .rk-attendance-table td:nth-child(1),.rk-attendance-table td:nth-child(5),.rk-attendance-table td:nth-child(6),.rk-attendance-table td:nth-child(7),.rk-attendance-table td:nth-child(8),.rk-attendance-table td:nth-child(9) { font-variant-numeric:tabular-nums; }
     .rk-late-details { display:grid; gap:6px; }
     .rk-late-details span { display:block; padding:4px 7px; border-radius:6px; background:#f6f8fc; color:#34445c; font-size:12px; font-variant-numeric:tabular-nums; }
     .rk-late-table td.rk-late-date,.rk-late-table td.rk-late-time,.rk-late-table td.rk-late-minutes { white-space:nowrap; vertical-align:middle; }
@@ -74,6 +85,18 @@
         .rk-report-table th:nth-child(2),.rk-report-table td:nth-child(2),.rk-report-table th:nth-child(3),.rk-report-table td:nth-child(3) { width:13%; }
         .rk-report-table th:nth-child(4),.rk-report-table td:nth-child(4),.rk-report-table th:nth-child(5),.rk-report-table td:nth-child(5) { width:26.5%; }
         .rk-late-table td:last-child { min-width:0; }
+        .rk-attendance-table { min-width:0; table-layout:fixed; }
+        .rk-attendance-wrap { overflow:visible; border:0; border-radius:0; }
+        .rk-attendance-table { border:1px solid #aab7c8; border-collapse:collapse !important; border-spacing:0; }
+        .rk-attendance-table th,.rk-attendance-table td { font-size:8px; padding:6px 5px; overflow-wrap:anywhere; border:1px solid #c5cfdb !important; }
+        .rk-attendance-table { outline:1px solid #aab7c8; outline-offset:-1px; }
+        .rk-attendance-table thead th,.rk-attendance-table tbody td { border-style:solid !important; border-width:1px !important; border-color:#c5cfdb !important; background-clip:padding-box; }
+        .rk-attendance-table tbody tr:last-child td { border-bottom:1px solid #c5cfdb !important; }
+        .rk-attendance-table thead th:first-child,.rk-attendance-table thead th:last-child,.rk-attendance-table tbody tr:last-child td:first-child,.rk-attendance-table tbody tr:last-child td:last-child { border-radius:0 !important; }
+        .rk-attendance-table th:nth-child(1),.rk-attendance-table td:nth-child(1) { width:12%; white-space:nowrap; }
+        .rk-attendance-table th:nth-child(10),.rk-attendance-table td:nth-child(10) { width:8%; }
+        .rk-attendance-table th:nth-child(2),.rk-attendance-table td:nth-child(2) { width:18%; white-space:normal; }
+        .rk-attendance-table th:nth-child(3),.rk-attendance-table td:nth-child(3),.rk-attendance-table th:nth-child(4),.rk-attendance-table td:nth-child(4) { width:12%; }
         .rk-report-table tr,.rk-late-table tr { break-inside:avoid; }
     }
 </style>
@@ -137,6 +160,19 @@
         </div>
     </section>
 
+    <section class="rk-late-card">
+        <h2 class="rk-late-title">Rincian Kehadiran</h2>
+        <div class="rk-late-table-wrap rk-attendance-wrap"><table class="rk-late-table rk-attendance-table">
+            <thead><tr><th>Tanggal</th><th>Unit</th><th>ID mesin</th><th>Jenis jam kerja</th><th>Jam masuk</th><th>Jam pulang</th><th>Tap masuk</th><th>Tap pulang</th><th>Durasi kehadiran</th><th>Terlambat</th></tr></thead>
+            <tbody>
+            @forelse ($absensiPerHari->sortByDesc('tanggal') as $hari)
+                <tr><td>{{ \Carbon\Carbon::parse($hari['tanggal'])->translatedFormat('d F Y') }}</td><td>{{ $user->employee_unit ?: '—' }}</td><td>{{ $user->fingerprint_id ?: '—' }}</td><td>{{ $hari['jenis_jam_kerja'] }}</td><td>{{ $hari['jam_masuk'] }}</td><td>{{ $hari['jam_pulang'] }}</td><td>{{ $hari['waktu_masuk'] ?? '—' }}</td><td>{{ $hari['waktu_pulang'] ?? '—' }}</td><td>{{ $hari['durasi_kehadiran_menit'] !== null ? intdiv($hari['durasi_kehadiran_menit'], 60).' jam '.str_pad((string) ($hari['durasi_kehadiran_menit'] % 60), 2, '0', STR_PAD_LEFT).' menit' : '—' }}</td><td>{{ $hari['menit_terlambat'] ? $hari['menit_terlambat'].' menit' : 'Tepat waktu' }}</td></tr>
+            @empty
+                <tr><td colspan="10">Belum ada data kehadiran.</td></tr>
+            @endforelse
+            </tbody>
+        </table></div>
+    </section>
     <p class="rk-report-foot">Dibuat {{ now()->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') }} WIB · Ringkasan mencakup seluruh data logbook dan fingerprint yang tersedia.</p>
 </main>
 @endsection

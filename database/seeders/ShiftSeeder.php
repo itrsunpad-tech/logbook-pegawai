@@ -54,6 +54,14 @@ class ShiftSeeder extends Seeder
                 'urutan' => 4,
             ],
             [
+                'nama' => 'Middle Reguler',
+                'jenis' => 'Shift 1',
+                'jam_mulai' => '10:00:00',
+                'jam_selesai' => '17:00:00',
+                'is_kerja' => true,
+                'urutan' => 20,
+            ],
+            [
                 'nama' => 'Pagi Gizi & Linen',
                 'jenis' => 'Shift 2',
                 'jam_mulai' => '06:00',

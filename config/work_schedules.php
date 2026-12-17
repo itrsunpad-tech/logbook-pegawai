@@ -6,7 +6,7 @@ return [
     'jenis_jam_kerja' => [
         'Office Hour' => ['OH Reguler'],
         'Office Hour (Radiologi)' => ['OH Radiologi'],
-        'Shift Reguler' => ['Pagi Reguler', 'Siang Reguler', 'Malam Reguler'],
+        'Shift Reguler' => ['Pagi Reguler', 'Siang Reguler', 'Malam Reguler', 'Middle Reguler'],
         'Shift Rajal' => ['Pagi Rajal', 'Siang Rajal'],
         'Shift Rajal Kemnaker' => ['OH Rajal Kemnaker', 'Pagi Rajal Kemnaker', 'Siang Rajal Kemnaker'],
         'Shift Gizi & Linen' => ['Pagi Gizi & Linen', 'Siang Gizi & Linen'],

@@ -63,7 +63,9 @@ class RekapLogbook
                         $jadwalKerjaPegawai
                     );
                     $masuk = $pemetaanTap['masuk'];
+                    $pulang = $pemetaanTap['pulang'];
                     $waktuMasuk = $masuk?->punched_at;
+                    $waktuPulang = $pulang?->punched_at;
                     $shiftTap = $pemetaanTap['shift'];
                     $menitTerlambat = WorkSchedule::menitTerlambat($waktuMasuk, $shiftTap);
                     $durasi = WorkSchedule::durasiDariTap(
@@ -75,7 +77,16 @@ class RekapLogbook
 
                     return [
                         'tanggal' => $tanggal,
+                        'jenis_jam_kerja' => WorkSchedule::jenis($user) ?? 'Belum diatur',
+                        'jenis_absensi' => $logs->map(fn ($tap) => $tap->labelVerifikasi())->unique()->implode(', '),
+                        'jadwal' => $shiftTap?->nama ?? 'Tidak diketahui',
+                        'jam_masuk' => $shiftTap?->jam_mulai ? Carbon::parse($shiftTap->jam_mulai)->format('H:i') : '—',
+                        'jam_pulang' => $shiftTap?->jam_selesai ? Carbon::parse($shiftTap->jam_selesai)->format('H:i') : '—',
                         'waktu_masuk' => $waktuMasuk?->copy()->setTimezone($zona)->format('H:i'),
+                        'waktu_pulang' => $waktuPulang?->copy()->setTimezone($zona)->format('H:i'),
+                        'durasi_kehadiran_menit' => $waktuMasuk && $waktuPulang
+                            ? (int) $waktuMasuk->diffInMinutes($waktuPulang)
+                            : null,
                         'menit' => $durasi,
                         'menit_terlambat' => $menitTerlambat,
                         'tingkat_terlambat' => WorkSchedule::tingkatTerlambat($menitTerlambat),
@@ -141,7 +152,7 @@ class RekapLogbook
             ['nama' => 'On Call', 'diisi' => $oncall->count(), 'approved' => $oncallApproved->count(), 'menit' => $durasi($oncall), 'approved_menit' => $durasi($oncallApproved), 'satuan' => 'kali'],
         ];
 
-        return compact('ringkasan', 'totalTerlambat', 'ringkasanKeterlambatan');
+        return compact('ringkasan', 'totalTerlambat', 'ringkasanKeterlambatan', 'absensiPerHari');
     }
 
     public static function formatDurasi(int $menit): string

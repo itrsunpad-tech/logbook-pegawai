@@ -194,7 +194,7 @@
                     </form>
                 @endif
 
-                @if (!$bandingFinal && $lb->status === \App\Models\Logbook::STATUS_MENUNGGU)
+                @if (!$bandingFinal && in_array($lb->status, [\App\Models\Logbook::STATUS_MENUNGGU, \App\Models\Logbook::STATUS_DISETUJUI], true))
                     <details class="acc-tolak">
                         <summary class="acc-btn acc-btn--no"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Tolak</summary>
 
