@@ -43,18 +43,59 @@
     .lb-dot--cuti { background: #ef4444; }
     .lb-main-tabs { display:flex; gap:9px; margin:0 0 16px; padding:3px; }
     .lb-main-hint { width:100%; max-width:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:flex-start; gap:9px; max-height:90px; margin:0 auto 18px; padding:10px 13px; overflow:hidden; border:1px solid #cbdcff; border-radius:12px; background:#f8fafc; color:#145bd7; font-size:13px; font-weight:500; line-height:1.5; text-align:left; opacity:1; transform:translateY(0); transition:max-height .28s ease,margin .28s ease,padding .28s ease,border-width .28s ease,opacity .2s ease,transform .28s ease; }
-    .lb-download-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0 12px; }
-    .lb-download-card { min-width:0; padding:9px 10px; border:1px solid #dbe3f0; border-radius:9px; background:#f8fafc; }
-    .lb-download-card[hidden] { display:none; }
-    .lb-download-card strong { display:block; margin-bottom:2px; color:#172554; font-size:11px; font-weight:700; }
-    .lb-download-card small { display:block; min-height:24px; color:#64748b; font-size:9px; line-height:1.35; }
-    .lb-download-action { display:flex; width:100%; min-height:30px; align-items:center; justify-content:center; gap:5px; margin-top:5px; padding:5px 8px; border:1px solid transparent; border-radius:6px; font-size:10px; font-weight:700; text-align:center; text-decoration:none; cursor:pointer; }
-    .lb-download-action--form { border-color:#4338ca; background:#4338ca; color:#fff; }
-    .lb-download-action--form:hover,.lb-download-action--form:focus-visible { border-color:#3730a3; background:#3730a3; color:#fff; }
-    .lb-download-action--pending { border-color:#cbd5e1; border-style:dashed; background:#e2e8f0; color:#64748b; cursor:not-allowed; }
-    .lb-download-card--form { border-color:#c7d2fe; background:#eef2ff; }
-    .lb-download-card--pending { border-color:#cbd5e1; background:#f1f5f9; }
-    @media(max-width:460px) { .lb-download-cards { grid-template-columns:1fr 1fr; gap:6px; } .lb-download-card { padding:8px; } }
+
+    /*  Form Permohonan: card floating di kiri kolom form Logbook Harian  */
+    .lb-input-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+    .lb-input-layout[hidden], .side[hidden] { display:none; }
+    .lb-input-main { min-width:0; }
+    .side { min-width:0; opacity:0; transform:translateY(10px) scale(.98); transition:opacity .22s ease,transform .22s ease; }
+    .side.is-visible { opacity:1; transform:translateY(0) scale(1); }
+    .side.is-hiding { opacity:0; transform:translateY(10px) scale(.98); pointer-events:none; }
+    .fc { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px 14px; padding:16px; border:1px solid #C7D2FE; border-radius:16px; background:#fff; box-shadow:0 6px 18px rgba(67,56,202,.10); transform-origin:50% 0; }
+    .fc-icon { display:grid; width:40px; height:40px; place-items:center; border-radius:12px; background:#E0E7FF; color:#4338CA; font-size:18px; }
+    .fc-body { min-width:0; }
+    .fc-title { margin:0 0 4px; color:#1E1B4B; font-size:15px; font-weight:700; line-height:1.3; }
+    .fc-text { margin:0 0 8px; color:#4B5563; font-size:12px; line-height:1.5; }
+    .fc-tag { display:inline-flex; padding:2px 10px; border-radius:999px; background:#E0E7FF; color:#3730A3; font-size:11px; font-weight:700; }
+    .fc .fc-btn { display:flex; align-items:center; justify-content:center; gap:8px; height:44px; padding:0 18px; border:0; border-radius:12px; background:#4338CA; color:#fff; font-size:14px; font-weight:700; text-decoration:none; white-space:nowrap; cursor:pointer; }
+    .fc .fc-btn:hover { background:#3730A3; color:#fff; }
+    .fc .fc-btn:focus-visible { outline:3px solid #A5B4FC; outline-offset:2px; }
+    .fc .fc-btn:disabled { opacity:.72; cursor:not-allowed; }
+    .fc-state-overlay { position:absolute; z-index:2; inset:0; display:grid; place-items:center; border-radius:inherit; background:rgba(255,255,255,.34); -webkit-backdrop-filter:blur(1px); backdrop-filter:blur(1px); }
+    .fc-state-label { display:inline-flex; align-items:center; gap:8px; padding:9px 17px; border:1px solid #a5b4fc; border-radius:999px; background:#eef2ff; color:#4338ca; font-size:14px; font-weight:800; letter-spacing:.01em; box-shadow:0 5px 14px rgba(67,56,202,.14); }
+    /* Goyang hanya saat kursor/fokus ada di card (hover di .side yang statis, animasi di .fc) */
+    .side:hover .fc,
+    .side:focus-within .fc { animation:goyang .9s ease-in-out 1; }
+    @keyframes goyang {
+        0%,100% { transform:rotate(0) translateX(0); }
+        20% { transform:rotate(-2.4deg) translateX(-2px); }
+        40% { transform:rotate(2deg) translateX(2px); }
+        60% { transform:rotate(-1.2deg) translateX(-1px); }
+        80% { transform:rotate(.6deg) translateX(0); }
+    }
+    @media (prefers-reduced-motion:reduce) {
+        .side, .side:hover .fc, .side:focus-within .fc { animation:none; transition:none; }
+    }
+    /* >= 1280px: grid 3 kolom, card sticky di kolom kiri */
+    @media (min-width:1280px) {
+        .lb-input-layout {
+            grid-template-columns:1fr minmax(0,640px) 1fr;
+            gap:24px;
+            /* melebar keluar dari .lb-page supaya kolom kiri punya ruang */
+            margin-inline:calc((100% - min(1240px, 100vw - 48px)) / 2);
+        }
+        .side { grid-column:1; grid-row:1; justify-self:end; align-self:start; position:sticky; top:92px; width:260px; }
+        .lb-input-main { grid-column:2; grid-row:1; }
+        .fc { grid-template-columns:1fr; gap:12px; }
+        .fc-icon { width:44px; height:44px; }
+    }
+    /* < 560px: satu kolom, tombol selebar card */
+    @media (max-width:560px) {
+        .lb-input-layout { gap:12px; }
+        .fc { grid-template-columns:1fr; padding:14px; }
+        .fc .fc-btn { width:100%; }
+    }
+
     .lb-main-hint.is-collapsed-hint { max-height:0; margin-top:0; margin-bottom:0; padding-top:0; padding-bottom:0; border-width:0; opacity:0; transform:translateY(-5px); pointer-events:none; }
     .lb-main-hint > i { flex:0 0 auto; color:#145bd7; font-size:15px; }
     #kalender-utama { display:grid; gap:12px; }
@@ -1043,8 +1084,7 @@
     .lb-duration-toast i { color:#dc2626; }
     .lb-duration-info { width:fit-content; max-width:100%; margin:8px 0 12px; }
     .lb-time-input-wrap { position:relative; width:100%; min-width:0; }
-    .lb-time-placeholder { position:absolute; top:50%; left:11px; z-index:1; color:#17233c; font-size:14px; font-weight:600; line-height:1; transform:translateY(-50%); pointer-events:none; }
-    .lb-time-input-wrap.has-value .lb-time-placeholder { display:none; }
+    .lb-time-input-wrap input[type="time"] { min-height:44px; font-size:14px; line-height:1.4; font-variant-numeric:tabular-nums; }
     @media(max-width:600px) {
         .lb-form[data-jenis-panel="lembur"] .lb-two-column,
         .lb-form[data-jenis-panel="oncall"] .lb-two-column { display:flex; flex-direction:column; gap:12px; width:100%; min-width:0; }
@@ -1100,7 +1140,25 @@
             <button type="button" class="lb-main-tab" data-main-tab="input"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i> Input Baru</button>
             <button type="button" class="lb-main-tab" data-main-tab="monitoring"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Monitoring Harian Absensi</button>
         </div>
-        <div id="logbook-input-view" hidden>
+        <div id="logbook-input-view" class="lb-input-layout" hidden>
+
+        {{-- Card floating Form Permohonan (Izin/Sakit & Cuti), tampil di kiri form Logbook Harian --}}
+        <aside class="side" id="harian-form-card" aria-label="Form Permohonan" hidden>
+            <div class="fc">
+                <span class="fc-icon" aria-hidden="true"><i class="fa-regular fa-file-lines"></i></span>
+                <div class="fc-body">
+                    <h3 class="fc-title">Form Permohonan</h3>
+                    <p class="fc-text">Unduh formulir untuk dilampirkan pada pengajuan Izin/Sakit atau Cuti.</p>
+                    <span class="fc-tag">Izin/Sakit &amp; Cuti</span>
+                </div>
+                <button type="button" class="fc-btn" disabled aria-disabled="true"><i class="fa-solid fa-download" aria-hidden="true"></i> Unduh Form</button>
+                <div class="fc-state-overlay" role="status" aria-label="Form permohonan segera hadir">
+                    <span class="fc-state-label"><i class="fa-regular fa-clock" aria-hidden="true"></i> Segera Hadir</span>
+                </div>
+            </div>
+        </aside>
+
+        <div class="lb-input-main">
 
         {{-- Pilih jenis logbook --}}
         <div class="lb-card">
@@ -1275,23 +1333,6 @@
                     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                     <span id="harian-special-info-text"></span>
                 </div>
-                <div class="lb-download-cards">
-                    <div class="lb-download-card lb-download-card--form" id="harian-form-keterlambatan" hidden>
-                        <strong>Form Permohonan</strong>
-                        <small>Untuk izin datang terlambat atau pulang cepat.</small>
-                        <a href="{{ route('logbook.form-keterlambatan') }}" class="lb-download-action lb-download-action--form"><i class="fa-solid fa-download" aria-hidden="true"></i> Unduh Form</a>
-                    </div>
-                    <div class="lb-download-card lb-download-card--pending" id="harian-form-sakit" hidden>
-                        <strong>Surat Sakit</strong>
-                        <small>Sedang disiapkan, segera bisa diunduh.</small>
-                        <button type="button" class="lb-download-action lb-download-action--pending" disabled>Segera hadir</button>
-                    </div>
-                    <div class="lb-download-card lb-download-card--pending" id="harian-form-cuti" hidden>
-                        <strong>Surat Cuti</strong>
-                        <small>Sedang disiapkan, segera bisa diunduh.</small>
-                        <button type="button" class="lb-download-action lb-download-action--pending" disabled>Segera hadir</button>
-                    </div>
-                </div>
                 <div class="lb-field" style="margin-top:0">
                     <div class="lb-activity-control" data-activity-control>
                         <textarea id="harian-dinas-ringkasan" name="ringkasan" rows="4" minlength="10" maxlength="5000"
@@ -1411,7 +1452,6 @@
                 <div class="lb-field">
                     <label class="lb-label">Jam Mulai</label>
                     <div class="lb-time-input-wrap">
-                    <span class="lb-time-placeholder" aria-hidden="true">--:--</span>
                     <input
                         type="time"
                         name="jam_mulai"
@@ -1425,7 +1465,6 @@
                 <div class="lb-field">
                     <label class="lb-label">Jam Selesai</label>
                     <div class="lb-time-input-wrap">
-                    <span class="lb-time-placeholder" aria-hidden="true">--:--</span>
                     <input
                         type="time"
                         name="jam_selesai"
@@ -1509,7 +1548,6 @@
                 <div class="lb-field">
                     <label class="lb-label">Jam Mulai</label>
                     <div class="lb-time-input-wrap">
-                    <span class="lb-time-placeholder" aria-hidden="true">--:--</span>
                     <input
                         type="time"
                         name="jam_mulai"
@@ -1523,7 +1561,6 @@
                 <div class="lb-field">
                     <label class="lb-label">Jam Selesai</label>
                     <div class="lb-time-input-wrap">
-                    <span class="lb-time-placeholder" aria-hidden="true">--:--</span>
                     <input
                         type="time"
                         name="jam_selesai"
@@ -1554,7 +1591,8 @@
             </fieldset>
         </form>
 
-        </div>
+        </div>{{-- /.lb-input-main --}}
+        </div>{{-- /#logbook-input-view --}}
         <div id="logbook-monitoring-view" hidden>
             <div class="lb-monitor-kpis">
                 <div class="lb-monitor-kpi lb-monitor-kpi--work">
@@ -2540,13 +2578,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // Tampilkan form sesuai jenis logbook yang dipilih.
     const typeButtons = qsa('[data-jenis]');
     const forms = qsa('[data-jenis-panel]');
-    qsa('.lb-time-input-wrap').forEach((wrap) => {
-        const input = qs('input[type="time"]', wrap);
-        const syncPlaceholder = () => wrap.classList.toggle('has-value', Boolean(input?.value));
-        input?.addEventListener('input', syncPlaceholder);
-        input?.addEventListener('change', syncPlaceholder);
-        syncPlaceholder();
-    });
     const durationToast = document.createElement('div');
     durationToast.className = 'lb-duration-toast';
     durationToast.setAttribute('role', 'alert');
@@ -2602,9 +2633,46 @@ document.addEventListener('DOMContentLoaded', () => {
     const dinasFields = qs('#harian-dinas-fields');
     const specialInfo = qs('#harian-special-info');
     const specialInfoText = qs('#harian-special-info-text');
-    const formKeterlambatanLink = qs('#harian-form-keterlambatan');
-    const formSakitPlaceholder = qs('#harian-form-sakit');
-    const formCutiPlaceholder = qs('#harian-form-cuti');
+    // Card floating "Form Permohonan": tampil hanya saat form Logbook Harian aktif
+    const formKeterlambatanLink = qs('#harian-form-card');
+    let formCardHideTimer = null;
+    const syncFormCard = () => {
+        if (!formKeterlambatanLink) return;
+        const shouldShow = Boolean(qs('#harian-form')?.classList.contains('is-active'));
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        window.clearTimeout(formCardHideTimer);
+        if (shouldShow) {
+            if (formKeterlambatanLink.hidden) formKeterlambatanLink.hidden = false;
+            formKeterlambatanLink.classList.remove('is-hiding');
+            if (reduceMotion) {
+                formKeterlambatanLink.classList.add('is-visible');
+            } else {
+                requestAnimationFrame(() => {
+                    if (qs('#harian-form')?.classList.contains('is-active')) {
+                        formKeterlambatanLink.classList.add('is-visible');
+                    }
+                });
+            }
+            return;
+        }
+
+        if (formKeterlambatanLink.hidden) return;
+        formKeterlambatanLink.classList.remove('is-visible');
+        if (reduceMotion) {
+            formKeterlambatanLink.hidden = true;
+            formKeterlambatanLink.classList.remove('is-hiding');
+            return;
+        }
+
+        formKeterlambatanLink.classList.add('is-hiding');
+        formCardHideTimer = window.setTimeout(() => {
+            if (!qs('#harian-form')?.classList.contains('is-active')) {
+                formKeterlambatanLink.hidden = true;
+            }
+            formKeterlambatanLink.classList.remove('is-hiding');
+        }, 240);
+    };
     const dinasRingkasanInput = qs('#harian-dinas-ringkasan');
     const dinasBuktiInput = qs('#harian-dinas-bukti');
     const specialDescriptionLabel = qs('#harian-special-description-label');
@@ -3149,9 +3217,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeLabel) typeLabel.hidden = false;
         if (shiftHelp) shiftHelp.style.display = harianSudahDiisi || (modeKhusus && !tanggalCutiAktif && !adaEntriIzinSakitTanpaBukti) ? 'none' : '';
         dinasFields.style.display = (!harianSudahDiisi && modeKhusus) || hanyaUnggahBukti ? '' : 'none';
-        if (formKeterlambatanLink) formKeterlambatanLink.hidden = harianSudahDiisi || !isIzinSakit;
-        if (formSakitPlaceholder) formSakitPlaceholder.hidden = harianSudahDiisi || !isIzinSakit;
-        if (formCutiPlaceholder) formCutiPlaceholder.hidden = harianSudahDiisi || !isCuti;
+        // Card floating Form Permohonan (kiri form) mengikuti form Logbook Harian yang aktif
+        syncFormCard();
         const specialDescriptionField = dinasRingkasanInput?.closest('.lb-field');
         if (specialDescriptionField) specialDescriptionField.style.display = hanyaUnggahBukti ? 'none' : '';
         shiftSelect.style.display = isCuti || isIzinSakit ? 'none' : '';
@@ -3313,6 +3380,7 @@ document.addEventListener('DOMContentLoaded', () => {
         forms.forEach((form) => form.classList.toggle('is-active', form.dataset.jenisPanel === jenis));
         typeButtons.forEach((button) => button.classList.toggle('is-active', button.dataset.jenis === jenis));
         applyShiftFields();
+        syncFormCard();
 
         qs(`[data-jenis-panel="${jenis}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }

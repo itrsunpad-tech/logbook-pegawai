@@ -55,7 +55,8 @@
         .dash-stat-value { margin-top: 3px; color: #17233c; font-size: 30px; font-weight: 700; line-height: 1.1; }
         .dash-stat-caption { margin-top: 3px; color: #6b778a; font-size: 12px; line-height: 1.45; }
 
-        .dash-menu-heading { margin-bottom: 12px; color: #41536f; font-size: 13px; font-weight: 700; }
+        .dash-menu-heading { margin:0 0 2px; color:#17233c; font-size:18px; font-weight:750; line-height:1.35; }
+        .dash-menu-subtitle { margin:0 0 14px; color:#6b778a; font-size:12px; line-height:1.45; }
         .dash-menu-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
         .dash-menu-card {
             display: flex;
@@ -148,6 +149,7 @@
 
         <section aria-labelledby="dash-menu-title">
             <h2 class="dash-menu-heading" id="dash-menu-title">Menu</h2>
+            <p class="dash-menu-subtitle">Pilih menu untuk melihat dan mengelola data.</p>
             <div class="dash-menu-grid">
                 <a href="{{ route('admin.logbook.index') }}" class="dash-menu-card" target="_blank" rel="noopener noreferrer">
                     <span class="dash-menu-icon dash-menu-icon--green"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>

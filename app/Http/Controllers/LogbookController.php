@@ -48,7 +48,7 @@ class LogbookController extends Controller
 
         return response($docx, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'Content-Disposition' => 'attachment; filename="form-permohonan-terlambat-pulang-cepat.docx"',
+            'Content-Disposition' => 'attachment; filename="form-permohonan-izin-sakit-cuti.docx"',
             'Cache-Control' => 'private, no-store',
         ]);
     }

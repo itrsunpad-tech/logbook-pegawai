@@ -15,7 +15,7 @@ return [
         'Middle' => ['Middle'],
     ],
 
-    // Pemetaan khusus yang berlaku meskipun pegawai berada di unit berbeda.
+    // Default khusus pegawai jika jenis jam kerja belum dipilih HC.
     'pegawai_jam_kerja' => [
         'Sovia Ranti' => 'Office Hour',
         'Ridwan Zulpan' => 'Office Hour',
@@ -27,8 +27,7 @@ return [
         'Evelin Utami Dewi' => 'Office Hour',
     ],
 
-    // Unit yang jadwalnya selalu Office Hour. Aturan unit ini menjadi acuan
-    // utama agar data work_hour_type lama yang keliru tidak memilih jadwal shift.
+    // Default Office Hour berdasarkan unit jika jenis jam kerja pegawai belum dipilih HC.
     'unit_jam_kerja' => [
         'Casemix' => 'Office Hour',
         'Keuangan' => 'Office Hour',

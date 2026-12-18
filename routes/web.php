@@ -57,8 +57,8 @@ Route::middleware(['auth', 'bukan.dummy'])
         Route::get('/jadwal-fingerprint', [LogbookController::class, 'jadwalFingerprint'])
             ->name('fingerprint-schedule');
 
-        Route::get('/form-keterlambatan', [LogbookController::class, 'unduhFormKeterlambatan'])
-            ->name('form-keterlambatan');
+        Route::get('/form-permohonan', [LogbookController::class, 'unduhFormKeterlambatan'])
+            ->name('form-permohonan');
 
         Route::post('/', [LogbookController::class, 'store'])
             ->name('store');

@@ -130,9 +130,16 @@ class WorkSchedule
         return self::cocokkanDariTap($user, $waktu, $jadwal);
     }
 
-    /** Jenis Jam Kerja pegawai yang valid; null jika belum diatur HC. */
+    /** Jenis jam kerja efektif: pilihan HC, lalu default pegawai, unit, dan instalasi. */
     public static function jenis(?User $user): ?string
     {
+        // Pilihan eksplisit HC selalu menjadi acuan, termasuk ketika jenis/unit sebelumnya punya default.
+        $jenis = trim((string) $user?->work_hour_type);
+
+        if (array_key_exists($jenis, config('work_schedules.jenis_jam_kerja', []))) {
+            return $jenis;
+        }
+
         $nama = trim((string) $user?->name);
         $jenisDariPegawai = config('work_schedules.pegawai_jam_kerja', [])[$nama] ?? null;
 
@@ -145,12 +152,6 @@ class WorkSchedule
 
         if ($jenisDariUnit && array_key_exists($jenisDariUnit, config('work_schedules.jenis_jam_kerja', []))) {
             return $jenisDariUnit;
-        }
-
-        $jenis = trim((string) $user?->work_hour_type);
-
-        if (array_key_exists($jenis, config('work_schedules.jenis_jam_kerja', []))) {
-            return $jenis;
         }
 
         $instalasi = trim((string) $user?->employee_instalasi);
